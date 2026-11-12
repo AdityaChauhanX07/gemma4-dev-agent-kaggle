@@ -1,0 +1,46 @@
+[{"stream_name":"stdout","time":1.408190397,"data":"[    0.3s] installing wheelhouse ...\n"}
+,{"stream_name":"stdout","time":53.570007691,"data":"[   52.5s] wheelhouse installed\n"}
+,{"stream_name":"stdout","time":439.455641307,"data":"[  438.4s] 31b server up in 345 s; id /kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2\n"}
+,{"stream_name":"stdout","time":455.71697032,"data":"[  454.6s] 31b throughput {'streams': 1, 'wall_s': 16.22, 'aggregate_out_tps': 23.68, 'per_stream_decode_tps': [36.43], 'ttft_s': [5.674]}\n"}
+,{"stream_name":"stdout","time":470.166783377,"data":"[  469.1s] 31b throughput {'streams': 2, 'wall_s': 14.41, 'aggregate_out_tps': 53.31, 'per_stream_decode_tps': [33.0, 34.85], 'ttft_s': [2.744, 3.386]}\n"}
+,{"stream_name":"stdout","time":491.922981636,"data":"[  490.8s] 31b throughput {'streams': 4, 'wall_s': 21.71, 'aggregate_out_tps': 70.74, 'per_stream_decode_tps': [20.37, 23.64, 28.16, 30.47], 'ttft_s': [2.716, 5.382, 8.051, 9.109]}\n"}
+,{"stream_name":"stdout","time":533.76750945,"data":"[  532.7s] 31b throughput {'streams': 8, 'wall_s': 41.8, 'aggregate_out_tps': 73.49, 'per_stream_decode_tps': [14.23, 9.94, 10.65, 11.47, 11.93, 12.98, 22.65, 25.23], 'ttft_s': [14.726, 2.78, 5.422, 8.078, 9.416, 12.068, 24.796, 26.579]}\n"}
+,{"stream_name":"stdout","time":551.233811896,"data":"[  550.1s] 31b multi-tool [3, 3, 3, 3]\n"}
+,{"stream_name":"stdout","time":585.911336423,"data":"[  584.8s] 31b multi-tool [3, 3, 3, 3]\n"}
+,{"stream_name":"stdout","time":603.316994055,"data":"[  602.2s] 31b adk fanout {'function_calls_emitted': 3, 'solver_intervals_s': [(4.25, 15.83), (4.66, 15.51), (4.66, 16.37)], 'solvers_overlap': True, 'wall_s': 17.4, 'error': None}\n"}
+,{"stream_name":"stdout","time":891.84673489,"data":"[  890.8s] 31b lora qo True [-0.3894, -0.0, -0.0, -0.0198]\n"}
+,{"stream_name":"stdout","time":893.314182469,"data":"[  892.2s] 31b lora qkvo True [-0.3894, -0.0, -0.0, -0.0165]\n"}
+,{"stream_name":"stdout","time":894.782626099,"data":"[  893.7s] 31b lora mlp True [-0.3158, -0.0, -0.0, -0.0186]\n"}
+,{"stream_name":"stdout","time":896.251708964,"data":"[  895.2s] 31b lora all7 True [-0.4315, -0.0, -0.0, -0.0165]\n"}
+,{"stream_name":"stdout","time":909.160931709,"data":"[  908.1s] 31b lora throughput {'streams': 1, 'wall_s': 12.87, 'aggregate_out_tps': 29.84, 'per_stream_decode_tps': [37.02], 'ttft_s': [2.494], 'target': '/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2'}\n"}
+,{"stream_name":"stdout","time":925.853292187,"data":"[  924.8s] 31b lora throughput {'streams': 1, 'wall_s': 16.65, 'aggregate_out_tps': 23.06, 'per_stream_decode_tps': [32.7], 'ttft_s': [4.905], 'target': 'l_all7'}\n"}
+,{"stream_name":"stdout","time":939.968251238,"data":"[  938.9s] 31b lora throughput {'streams': 1, 'wall_s': 14.07, 'aggregate_out_tps': 27.29, 'per_stream_decode_tps': [32.78], 'ttft_s': [2.355], 'target': 'l_qo'}\n"}
+,{"stream_name":"stdout","time":961.816361617,"data":"[  960.7s] 31b lora throughput {'streams': 4, 'wall_s': 21.8, 'aggregate_out_tps': 70.44, 'per_stream_decode_tps': [20.31, 23.55, 28.03, 30.31], 'ttft_s': [2.744, 5.409, 8.077, 9.136], 'target': '/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2'}\n"}
+,{"stream_name":"stdout","time":985.233912482,"data":"[  984.1s] 31b lora throughput {'streams': 4, 'wall_s': 23.37, 'aggregate_out_tps': 65.71, 'per_stream_decode_tps': [18.81, 21.65, 25.54, 27.48], 'ttft_s': [2.786, 5.54, 8.303, 9.397], 'target': 'l_all7'}\n"}
+,{"stream_name":"stdout","time":1008.689515263,"data":"[ 1007.6s] 31b lora throughput {'streams': 4, 'wall_s': 23.41, 'aggregate_out_tps': 65.61, 'per_stream_decode_tps': [18.78, 21.62, 25.49, 27.42], 'ttft_s': [2.789, 5.548, 8.312, 9.405], 'target': 'l_qo'}\n"}
+,{"stream_name":"stdout","time":1298.105806081,"data":"[ 1297.0s] e4b server up in 273 s; id /kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2\n"}
+,{"stream_name":"stdout","time":1305.028594726,"data":"[ 1303.9s] e4b throughput {'streams': 1, 'wall_s': 6.88, 'aggregate_out_tps': 55.82, 'per_stream_decode_tps': [95.8], 'ttft_s': [2.871]}\n"}
+,{"stream_name":"stdout","time":1310.297501936,"data":"[ 1309.2s] e4b throughput {'streams': 2, 'wall_s': 5.23, 'aggregate_out_tps': 146.98, 'per_stream_decode_tps': [87.07, 92.15], 'ttft_s': [0.805, 1.057]}\n"}
+,{"stream_name":"stdout","time":1317.887510464,"data":"[ 1316.8s] e4b throughput {'streams': 4, 'wall_s': 7.55, 'aggregate_out_tps': 203.55, 'per_stream_decode_tps': [57.49, 64.64, 68.96, 80.33], 'ttft_s': [0.812, 1.574, 1.957, 2.765]}\n"}
+,{"stream_name":"stdout","time":1328.622020638,"data":"[ 1327.5s] e4b throughput {'streams': 8, 'wall_s': 10.69, 'aggregate_out_tps': 287.37, 'per_stream_decode_tps': [63.84, 39.64, 42.85, 46.66, 48.84, 53.87, 60.09, 70.15], 'ttft_s': [4.655, 0.85, 1.607, 2.366, 2.747, 3.506, 4.267, 5.213]}\n"}
+,{"stream_name":"stdout","time":1331.338513686,"data":"[ 1330.2s] e4b multi-tool [3, 3, 3, 3]\n"}
+,{"stream_name":"stdout","time":1344.468642618,"data":"[ 1343.4s] e4b multi-tool [3, 3, 3, 3]\n"}
+,{"stream_name":"stdout","time":1351.613759789,"data":"[ 1350.5s] e4b adk fanout {'function_calls_emitted': 3, 'solver_intervals_s': [(1.63, 6.06), (1.63, 6.73), (1.63, 6.84)], 'solvers_overlap': True, 'wall_s': 7.1, 'error': None}\n"}
+,{"stream_name":"stdout","time":1641.68036092,"data":"[ 1640.6s] e4b lora qo True [-0.3047, -0.2752, -0.0088, -0.907]\n"}
+,{"stream_name":"stdout","time":1642.31515853,"data":"[ 1641.2s] e4b lora qkvo True [-0.306, -0.2752, -0.0086, -0.9059]\n"}
+,{"stream_name":"stdout","time":1642.95755929,"data":"[ 1641.9s] e4b lora mlp True [-0.2501, -0.2695, -0.0086, -0.9093]\n"}
+,{"stream_name":"stdout","time":1643.592993842,"data":"[ 1642.5s] e4b lora all7 True [-0.2768, -0.3005, -0.0088, -0.9184]\n"}
+,{"stream_name":"stdout","time":1648.153955223,"data":"[ 1647.1s] e4b lora throughput {'streams': 1, 'wall_s': 4.52, 'aggregate_out_tps': 85.02, 'per_stream_decode_tps': [100.9], 'ttft_s': [0.711], 'target': '/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2'}\n"}
+,{"stream_name":"stdout","time":1653.858202115,"data":"[ 1652.8s] e4b lora throughput {'streams': 1, 'wall_s': 5.66, 'aggregate_out_tps': 67.84, 'per_stream_decode_tps': [77.5], 'ttft_s': [0.705], 'target': 'l_all7'}\n"}
+,{"stream_name":"stdout","time":1659.559511634,"data":"[ 1658.5s] e4b lora throughput {'streams': 1, 'wall_s': 5.66, 'aggregate_out_tps': 67.88, 'per_stream_decode_tps': [77.65], 'ttft_s': [0.712], 'target': 'l_qo'}\n"}
+,{"stream_name":"stdout","time":1667.059810049,"data":"[ 1666.0s] e4b lora throughput {'streams': 4, 'wall_s': 7.46, 'aggregate_out_tps': 205.99, 'per_stream_decode_tps': [58.38, 65.74, 70.19, 79.71], 'ttft_s': [0.818, 1.58, 1.964, 2.638], 'target': '/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2'}\n"}
+,{"stream_name":"stdout","time":1675.601526344,"data":"[ 1674.5s] e4b lora throughput {'streams': 4, 'wall_s': 8.5, 'aggregate_out_tps': 180.77, 'per_stream_decode_tps': [50.7, 56.35, 59.71, 66.74], 'ttft_s': [0.847, 1.637, 2.036, 2.742], 'target': 'l_all7'}\n"}
+,{"stream_name":"stdout","time":1684.160100982,"data":"[ 1683.1s] e4b lora throughput {'streams': 4, 'wall_s': 8.51, 'aggregate_out_tps': 180.41, 'per_stream_decode_tps': [49.68, 55.09, 61.84, 66.66], 'ttft_s': [0.695, 1.485, 2.275, 2.752], 'target': 'l_qo'}\n"}
+,{"stream_name":"stdout","time":1700.037555796,"data":"[ 1698.9s] done\n"}
+,{"stream_name":"stderr","time":1704.32222066,"data":"/usr/local/lib/python3.12/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1704.322261638,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1704.517893062,"data":"/usr/local/lib/python3.12/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1704.517914802,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1705.24887386,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1706.146497653,"data":"[NbConvertApp] Writing 391406 bytes to __results__.html\n"}
+]

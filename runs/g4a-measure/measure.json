@@ -1,0 +1,995 @@
+{
+ "started": "2026-11-12 00:10:41",
+ "nvidia_smi": "name, memory.total [MiB]\nNVIDIA L4, 23034 MiB\nNVIDIA L4, 23034 MiB\nNVIDIA L4, 23034 MiB\nNVIDIA L4, 23034 MiB\n",
+ "torch_cuda_devices": 4,
+ "elapsed_s": 1698.9,
+ "31b": {
+  "text_config": {
+   "num_hidden_layers": 60,
+   "hidden_size": 5376,
+   "intermediate_size": 21504,
+   "num_attention_heads": 32,
+   "num_key_value_heads": 16,
+   "head_dim": 256,
+   "global_head_dim": 512,
+   "num_global_key_value_heads": 4,
+   "attention_k_eq_v": true,
+   "num_kv_shared_layers": 0,
+   "use_double_wide_mlp": false,
+   "sliding_window": 1024,
+   "enable_moe_block": false
+  },
+  "layer_types_count": {
+   "sliding_attention": 50,
+   "full_attention": 10
+  },
+  "quantization_config": "{'config_groups': {'group_0': {'format': 'pack-quantized', 'input_activations': None, 'output_activations': None, 'targets': ['Linear'], 'weights': {'actorder': None, 'block_structure': None, 'dynamic': False, 'group_size': 32, 'num_bits': 4, 'observer': 'memoryless_minmax', 'observer_kwargs': {}, 'scale_dtype': None, 'strategy': 'group', 'symmetric': True, 'type': 'int', 'zp_dtype': None}}}, 'format': 'pack-quantized', 'global_compression_ratio': None, 'ignore': ['model.vision_tower.patch_embedder.input_proj', 'model.vision_tower.encoder.layers.0.self_attn.q_proj.linear', 'model.vision_tower.",
+  "server_start_s": 345.4,
+  "served_model_id": "/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+  "throughput_base": [
+   {
+    "streams": 1,
+    "wall_s": 16.22,
+    "aggregate_out_tps": 23.68,
+    "per_stream_decode_tps": [
+     36.43
+    ],
+    "ttft_s": [
+     5.674
+    ]
+   },
+   {
+    "streams": 2,
+    "wall_s": 14.41,
+    "aggregate_out_tps": 53.31,
+    "per_stream_decode_tps": [
+     33.0,
+     34.85
+    ],
+    "ttft_s": [
+     2.744,
+     3.386
+    ]
+   },
+   {
+    "streams": 4,
+    "wall_s": 21.71,
+    "aggregate_out_tps": 70.74,
+    "per_stream_decode_tps": [
+     20.37,
+     23.64,
+     28.16,
+     30.47
+    ],
+    "ttft_s": [
+     2.716,
+     5.382,
+     8.051,
+     9.109
+    ]
+   },
+   {
+    "streams": 8,
+    "wall_s": 41.8,
+    "aggregate_out_tps": 73.49,
+    "per_stream_decode_tps": [
+     14.23,
+     9.94,
+     10.65,
+     11.47,
+     11.93,
+     12.98,
+     22.65,
+     25.23
+    ],
+    "ttft_s": [
+     14.726,
+     2.78,
+     5.422,
+     8.078,
+     9.416,
+     12.068,
+     24.796,
+     26.579
+    ]
+   }
+  ],
+  "multi_tool_raw": [
+   {
+    "thinking": false,
+    "tool_call_counts": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "samples": [
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace: .w1. Strategy: Minimal fix. Directly modify utils/units.py to ensure 'KB' is multiplied by 1024.",
+       "{\"request\": \"Workspace: .w2. Strategy: Test-first fix. Create a reproduction test case for '10KB' and other units, then ",
+       "{\"request\": \"Workspace: .w3. Strategy: Root-cause analysis fix. Analyze how parse_size handles units and multipliers to "
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Fix the bug in utils/units.py where parse_size('10KB') returns 10 instead of 10240. Use a minimal fix strat",
+       "{\"request\": \"Fix the bug in utils/units.py where parse_size('10KB') returns 10 instead of 10240. Use a test-first fix st",
+       "{\"request\": \"Fix the bug in utils/units.py where parse_size('10KB') returns 10 instead of 10240. Perform a root-cause an"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace: .w1. Strategy: Minimal fix. Locate the bug in utils/units.py and apply the smallest possible cha",
+       "{\"request\": \"Workspace: .w2. Strategy: Test-first fix. Write a reproduction test case for parse_size('10KB') and other u",
+       "{\"request\": \"Workspace: .w3. Strategy: Root-cause analysis fix. Analyze how parse_size handles units, identify the syste"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace: .w1. Strategy: Minimal fix. Locate the bug in utils/units.py where 'KB' is not being multiplied ",
+       "{\"request\": \"Workspace: .w2. Strategy: Test-first fix. Create a reproduction test case in a new test file that asserts p",
+       "{\"request\": \"Workspace: .w3. Strategy: Root-cause analysis. Analyze the entire parsing logic in utils/units.py to see if"
+      ],
+      "content": ""
+     }
+    ]
+   },
+   {
+    "thinking": true,
+    "tool_call_counts": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "samples": [
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace .w1: Minimal fix. Fix the bug in utils/units.py where parse_size('10KB') returns 10 instead of 10",
+       "{\"request\": \"Workspace .w2: Test-first fix. Write a reproduction test case for parse_size('10KB') returning 10 instead o",
+       "{\"request\": \"Workspace .w3: Root-cause analysis fix. Analyze why parse_size('10KB') returns 10, identify the underlying "
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace: .w1\\nStrategy: minimal fix\\nTask: Fix the bug where `parse_size('10KB')` returns 10 instead of 1",
+       "{\"request\": \"Workspace: .w2\\nStrategy: test-first fix\\nTask: Fix the bug where `parse_size('10KB')` returns 10 instead o",
+       "{\"request\": \"Workspace: .w3\\nStrategy: root-cause analysis fix\\nTask: Fix the bug where `parse_size('10KB')` returns 10 "
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace: .w1. Strategy: Minimal fix. Fix the bug in utils/units.py where parse_size('10KB') returns 10 in",
+       "{\"request\": \"Workspace: .w2. Strategy: Test-first fix. Create a reproduction test case for parse_size('10KB') returning ",
+       "{\"request\": \"Workspace: .w3. Strategy: Root-cause analysis fix. Analyze how parse_size handles units in utils/units.py, "
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Workspace: .w1\\nStrategy: Minimal fix.\\nBug: `parse_size('10KB')` returns 10 instead of 10240 in utils/unit",
+       "{\"request\": \"Workspace: .w2\\nStrategy: Test-first fix.\\nBug: `parse_size('10KB')` returns 10 instead of 10240 in utils/u",
+       "{\"request\": \"Workspace: .w3\\nStrategy: Root-cause analysis fix.\\nBug: `parse_size('10KB')` returns 10 instead of 10240 i"
+      ],
+      "content": ""
+     }
+    ]
+   }
+  ],
+  "adk_fanout": {
+   "function_calls_emitted": 3,
+   "solver_intervals_s": [
+    [
+     4.25,
+     15.83
+    ],
+    [
+     4.66,
+     15.51
+    ],
+    [
+     4.66,
+     16.37
+    ]
+   ],
+   "solvers_overlap": true,
+   "wall_s": 17.4,
+   "error": null
+  },
+  "base_greedy": {
+   "ok": true,
+   "text": "Here is a robust Python function to handle this. It uses a dictionary to map units to their byte multipliers and a regular expression to separate the number fro",
+   "first_logprobs": [
+    -0.3896,
+    -0.0,
+    -0.0,
+    -0.0186,
+    -0.0555,
+    -0.0,
+    -0.0077,
+    -0.1302,
+    -0.0012,
+    -0.0099,
+    -0.1913,
+    -0.0032,
+    -0.0349,
+    -0.429,
+    -0.1614,
+    -0.002
+   ]
+  },
+  "adapter_sizes_mb": {
+   "l_all7": 122.6,
+   "l_qo": 28.7,
+   "l_qkvo": 45.1,
+   "l_mlp": 77.5
+  },
+  "lora_server_start_s": 266.3,
+  "lora_mounted": [
+   "l_all7",
+   "l_mlp",
+   "l_qkvo",
+   "l_qo"
+  ],
+  "lora_served_ids": [
+   "/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2",
+   "l_all7",
+   "l_mlp",
+   "l_qkvo",
+   "l_qo"
+  ],
+  "base_greedy_with_lora_enabled": {
+   "ok": true,
+   "text": "Here is a robust Python function to handle this. It uses a dictionary to map units to their byte multipliers and a regular expression to separate the number fro",
+   "first_logprobs": [
+    -0.3896,
+    -0.0,
+    -0.0,
+    -0.0186,
+    -0.0609,
+    -0.0,
+    -0.0077,
+    -0.1157,
+    -0.0012,
+    -0.0099,
+    -0.1895,
+    -0.0029,
+    -0.0395,
+    -0.4289,
+    -0.181,
+    -0.0018
+   ]
+  },
+  "lora_greedy": {
+   "qo": {
+    "ok": true,
+    "text": "Here is a robust Python function to handle this. It uses a dictionary to map units to their byte multipliers and a regular expression to separate the number fro",
+    "first_logprobs": [
+     -0.3894,
+     -0.0,
+     -0.0,
+     -0.0198,
+     -0.0526,
+     -0.0,
+     -0.0068,
+     -0.1157,
+     -0.0012,
+     -0.0099,
+     -0.1906,
+     -0.0032,
+     -0.0349,
+     -0.429,
+     -0.181,
+     -0.0018
+    ]
+   },
+   "qkvo": {
+    "ok": true,
+    "text": "Here is a robust Python function to handle this. It uses a dictionary to map units to their byte multipliers and a regular expression to separate the number fro",
+    "first_logprobs": [
+     -0.3894,
+     -0.0,
+     -0.0,
+     -0.0165,
+     -0.0529,
+     -0.0,
+     -0.0068,
+     -0.1031,
+     -0.001,
+     -0.0099,
+     -0.1734,
+     -0.0032,
+     -0.0411,
+     -0.5235,
+     -0.181,
+     -0.0017
+    ]
+   },
+   "mlp": {
+    "ok": true,
+    "text": "Here is a robust Python function to handle this. It uses a dictionary to map units to their byte multipliers and a regular expression to separate the number fro",
+    "first_logprobs": [
+     -0.3158,
+     -0.0,
+     -0.0,
+     -0.0186,
+     -0.0491,
+     -0.0,
+     -0.0077,
+     -0.1157,
+     -0.0013,
+     -0.0087,
+     -0.1732,
+     -0.0032,
+     -0.0395,
+     -0.5235,
+     -0.181,
+     -0.0019
+    ]
+   },
+   "all7": {
+    "ok": true,
+    "text": "Here is a robust Python function to handle this. It uses a dictionary to map units to their byte multipliers and a regular expression to separate the number fro",
+    "first_logprobs": [
+     -0.4315,
+     -0.0,
+     -0.0,
+     -0.0165,
+     -0.049,
+     -0.0,
+     -0.0077,
+     -0.1157,
+     -0.0012,
+     -0.0099,
+     -0.1925,
+     -0.0032,
+     -0.0315,
+     -0.3871,
+     -0.181,
+     -0.0018
+    ]
+   }
+  },
+  "throughput_lora_server": [
+   {
+    "streams": 1,
+    "wall_s": 12.87,
+    "aggregate_out_tps": 29.84,
+    "per_stream_decode_tps": [
+     37.02
+    ],
+    "ttft_s": [
+     2.494
+    ],
+    "target": "/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2"
+   },
+   {
+    "streams": 1,
+    "wall_s": 16.65,
+    "aggregate_out_tps": 23.06,
+    "per_stream_decode_tps": [
+     32.7
+    ],
+    "ttft_s": [
+     4.905
+    ],
+    "target": "l_all7"
+   },
+   {
+    "streams": 1,
+    "wall_s": 14.07,
+    "aggregate_out_tps": 27.29,
+    "per_stream_decode_tps": [
+     32.78
+    ],
+    "ttft_s": [
+     2.355
+    ],
+    "target": "l_qo"
+   },
+   {
+    "streams": 4,
+    "wall_s": 21.8,
+    "aggregate_out_tps": 70.44,
+    "per_stream_decode_tps": [
+     20.31,
+     23.55,
+     28.03,
+     30.31
+    ],
+    "ttft_s": [
+     2.744,
+     5.409,
+     8.077,
+     9.136
+    ],
+    "target": "/kaggle/input/models/google/gemma-4/other/gemma-4-31b-it-qat-w4a16-ct/2"
+   },
+   {
+    "streams": 4,
+    "wall_s": 23.37,
+    "aggregate_out_tps": 65.71,
+    "per_stream_decode_tps": [
+     18.81,
+     21.65,
+     25.54,
+     27.48
+    ],
+    "ttft_s": [
+     2.786,
+     5.54,
+     8.303,
+     9.397
+    ],
+    "target": "l_all7"
+   },
+   {
+    "streams": 4,
+    "wall_s": 23.41,
+    "aggregate_out_tps": 65.61,
+    "per_stream_decode_tps": [
+     18.78,
+     21.62,
+     25.49,
+     27.42
+    ],
+    "ttft_s": [
+     2.789,
+     5.548,
+     8.312,
+     9.405
+    ],
+    "target": "l_qo"
+   }
+  ]
+ },
+ "e4b": {
+  "text_config": {
+   "num_hidden_layers": 42,
+   "hidden_size": 2560,
+   "intermediate_size": 10240,
+   "num_attention_heads": 8,
+   "num_key_value_heads": 2,
+   "head_dim": 256,
+   "global_head_dim": 512,
+   "num_global_key_value_heads": null,
+   "attention_k_eq_v": false,
+   "num_kv_shared_layers": 18,
+   "use_double_wide_mlp": false,
+   "sliding_window": 512,
+   "enable_moe_block": false
+  },
+  "layer_types_count": {
+   "sliding_attention": 35,
+   "full_attention": 7
+  },
+  "quantization_config": "{'config_groups': {'group_0': {'format': 'pack-quantized', 'input_activations': None, 'output_activations': None, 'targets': ['Linear'], 'weights': {'actorder': None, 'block_structure': None, 'dynamic': False, 'group_size': 32, 'num_bits': 4, 'observer': 'memoryless_minmax', 'observer_kwargs': {}, 'scale_dtype': None, 'strategy': 'group', 'symmetric': True, 'type': 'int', 'zp_dtype': None}}}, 'format': 'pack-quantized', 'global_compression_ratio': None, 'ignore': ['model.vision_tower.patch_embedder.input_proj', 'model.vision_tower.encoder.layers.0.self_attn.q_proj.linear', 'model.vision_tower.",
+  "server_start_s": 273.3,
+  "served_model_id": "/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2",
+  "throughput_base": [
+   {
+    "streams": 1,
+    "wall_s": 6.88,
+    "aggregate_out_tps": 55.82,
+    "per_stream_decode_tps": [
+     95.8
+    ],
+    "ttft_s": [
+     2.871
+    ]
+   },
+   {
+    "streams": 2,
+    "wall_s": 5.23,
+    "aggregate_out_tps": 146.98,
+    "per_stream_decode_tps": [
+     87.07,
+     92.15
+    ],
+    "ttft_s": [
+     0.805,
+     1.057
+    ]
+   },
+   {
+    "streams": 4,
+    "wall_s": 7.55,
+    "aggregate_out_tps": 203.55,
+    "per_stream_decode_tps": [
+     57.49,
+     64.64,
+     68.96,
+     80.33
+    ],
+    "ttft_s": [
+     0.812,
+     1.574,
+     1.957,
+     2.765
+    ]
+   },
+   {
+    "streams": 8,
+    "wall_s": 10.69,
+    "aggregate_out_tps": 287.37,
+    "per_stream_decode_tps": [
+     63.84,
+     39.64,
+     42.85,
+     46.66,
+     48.84,
+     53.87,
+     60.09,
+     70.15
+    ],
+    "ttft_s": [
+     4.655,
+     0.85,
+     1.607,
+     2.366,
+     2.747,
+     3.506,
+     4.267,
+     5.213
+    ]
+   }
+  ],
+  "multi_tool_raw": [
+   {
+    "thinking": false,
+    "tool_call_counts": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "samples": [
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"minimal fix in .w1\"}",
+       "{\"request\": \"test-first fix in .w2\"}",
+       "{\"request\": \"root-cause analysis fix in .w3\"}"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"minimal fix in utils/units.py\"}",
+       "{\"request\": \"test-first fix in utils/units.py\"}",
+       "{\"request\": \"root-cause analysis fix in utils/units.py\"}"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"workspace dir: . w1: minimal fix in .w1\"}",
+       "{\"request\": \"workspace dir: . w2: test-first fix in .w2\"}",
+       "{\"request\": \"workspace dir: . w3: root-cause analysis fix in .w3\"}"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"minimal fix in utils/units.py\"}",
+       "{\"request\": \"test-first fix in utils/units.py\"}",
+       "{\"request\": \"root-cause analysis fix in utils/units.py\"}"
+      ],
+      "content": ""
+     }
+    ]
+   },
+   {
+    "thinking": true,
+    "tool_call_counts": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "samples": [
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"minimal fix in utils/units.py\"}",
+       "{\"request\": \"test-first fix in utils/units.py\"}",
+       "{\"request\": \"root-cause analysis fix in utils/units.py\"}"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Fix the bug where `parse_size('10KB')` returns 10 instead of 10240 in utils/units.py (minimal fix)\"}",
+       "{\"request\": \"Fix the bug where `parse_size('10KB')` returns 10 instead of 10240 in utils/units.py (test-first fix)\"}",
+       "{\"request\": \"Fix the bug where `parse_size('10KB')` returns 10 instead of 10240 in utils/units.py (root-cause analysis f"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"minimal fix in .w1 for utils/units.py: parse_size('10KB') returns 10 instead of 10240.\"}",
+       "{\"request\": \"test-first fix in .w2 for utils/units.py: parse_size('10KB') returns 10 instead of 10240.\"}",
+       "{\"request\": \"root-cause analysis fix in .w3 for utils/units.py: parse_size('10KB') returns 10 instead of 10240.\"}"
+      ],
+      "content": ""
+     },
+     {
+      "n": 3,
+      "names": [
+       "solver",
+       "solver",
+       "solver"
+      ],
+      "args": [
+       "{\"request\": \"Minimal fix for bug: `parse_size('10KB')` returns 10 instead of 10240 in `utils/units.py`.\"}",
+       "{\"request\": \"Test-first fix for bug: `parse_size('10KB')` returns 10 instead of 10240 in `utils/units.py`. Add a test ca",
+       "{\"request\": \"Root-cause analysis fix for bug: `parse_size('10KB')` returns 10 instead of 10240 in `utils/units.py`. Ensu"
+      ],
+      "content": ""
+     }
+    ]
+   }
+  ],
+  "adk_fanout": {
+   "function_calls_emitted": 3,
+   "solver_intervals_s": [
+    [
+     1.63,
+     6.06
+    ],
+    [
+     1.63,
+     6.73
+    ],
+    [
+     1.63,
+     6.84
+    ]
+   ],
+   "solvers_overlap": true,
+   "wall_s": 7.1,
+   "error": null
+  },
+  "base_greedy": {
+   "ok": true,
+   "text": "Here is a robust and well-commented Python function to parse sizes like '10KB', '2.5MB', or '500GB' into their equivalent byte values.\n\nThis solution uses a dic",
+   "first_logprobs": [
+    -0.3034,
+    -0.2413,
+    -0.0086,
+    -0.9179,
+    -0.226,
+    -0.2359,
+    -0.0,
+    -0.3425,
+    -0.0041,
+    -0.0003,
+    -0.0001,
+    -0.103,
+    -0.1213,
+    -0.9695,
+    -0.2346,
+    -0.1494
+   ]
+  },
+  "adapter_sizes_mb": {
+   "l_all7": 35.0,
+   "l_qo": 6.7,
+   "l_qkvo": 9.1,
+   "l_mlp": 25.8
+  },
+  "lora_server_start_s": 271.3,
+  "lora_mounted": [
+   "l_all7",
+   "l_mlp",
+   "l_qkvo",
+   "l_qo"
+  ],
+  "lora_served_ids": [
+   "/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2",
+   "l_all7",
+   "l_mlp",
+   "l_qkvo",
+   "l_qo"
+  ],
+  "base_greedy_with_lora_enabled": {
+   "ok": true,
+   "text": "Here is a robust and well-commented Python function to parse sizes like '10KB', '2.5MB', or '500GB' into their equivalent byte values.\n\nThis solution uses a dic",
+   "first_logprobs": [
+    -0.3034,
+    -0.2413,
+    -0.0086,
+    -0.9179,
+    -0.226,
+    -0.2359,
+    -0.0,
+    -0.3425,
+    -0.0041,
+    -0.0003,
+    -0.0001,
+    -0.103,
+    -0.1213,
+    -0.9695,
+    -0.2346,
+    -0.1494
+   ]
+  },
+  "lora_greedy": {
+   "qo": {
+    "ok": true,
+    "text": "Here is a robust and well-commented Python function to parse sizes like '10KB', '2.5MB', or '500GB' into their equivalent byte values.\n\nThis solution uses a dic",
+    "first_logprobs": [
+     -0.3047,
+     -0.2752,
+     -0.0088,
+     -0.907,
+     -0.2525,
+     -0.2114,
+     -0.0,
+     -0.3426,
+     -0.0045,
+     -0.0002,
+     -0.0002,
+     -0.1138,
+     -0.1079,
+     -1.0032,
+     -0.2313,
+     -0.1522
+    ]
+   },
+   "qkvo": {
+    "ok": true,
+    "text": "Here is a robust and well-commented Python function to parse size strings like '10KB', '2.5MB', or '500GB' into their equivalent byte values.\n\nThis solution use",
+    "first_logprobs": [
+     -0.306,
+     -0.2752,
+     -0.0086,
+     -0.9059,
+     -0.2525,
+     -0.2121,
+     -0.0,
+     -0.3468,
+     -0.004,
+     -0.0002,
+     -0.0002,
+     -0.1141,
+     -0.1224,
+     -1.0458,
+     -0.001,
+     -0.3758
+    ]
+   },
+   "mlp": {
+    "ok": true,
+    "text": "Here is a robust and well-commented Python function to parse size strings like '10KB', '2.5MB', or '500GB' into their equivalent byte values.\n\nThis solution use",
+    "first_logprobs": [
+     -0.2501,
+     -0.2695,
+     -0.0086,
+     -0.9093,
+     -0.202,
+     -0.2267,
+     -0.0,
+     -0.3428,
+     -0.0041,
+     -0.0002,
+     -0.0002,
+     -0.1134,
+     -0.1088,
+     -1.0237,
+     -0.001,
+     -0.3757
+    ]
+   },
+   "all7": {
+    "ok": true,
+    "text": "Here is a robust and well-commented Python function to parse sizes like '10KB', '2.5MB', or '500GB' into their equivalent byte values.\n\nThis solution uses a dic",
+    "first_logprobs": [
+     -0.2768,
+     -0.3005,
+     -0.0088,
+     -0.9184,
+     -0.2259,
+     -0.2079,
+     -0.0,
+     -0.3126,
+     -0.0043,
+     -0.0003,
+     -0.0002,
+     -0.1138,
+     -0.1098,
+     -0.97,
+     -0.2398,
+     -0.1692
+    ]
+   }
+  },
+  "throughput_lora_server": [
+   {
+    "streams": 1,
+    "wall_s": 4.52,
+    "aggregate_out_tps": 85.02,
+    "per_stream_decode_tps": [
+     100.9
+    ],
+    "ttft_s": [
+     0.711
+    ],
+    "target": "/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2"
+   },
+   {
+    "streams": 1,
+    "wall_s": 5.66,
+    "aggregate_out_tps": 67.84,
+    "per_stream_decode_tps": [
+     77.5
+    ],
+    "ttft_s": [
+     0.705
+    ],
+    "target": "l_all7"
+   },
+   {
+    "streams": 1,
+    "wall_s": 5.66,
+    "aggregate_out_tps": 67.88,
+    "per_stream_decode_tps": [
+     77.65
+    ],
+    "ttft_s": [
+     0.712
+    ],
+    "target": "l_qo"
+   },
+   {
+    "streams": 4,
+    "wall_s": 7.46,
+    "aggregate_out_tps": 205.99,
+    "per_stream_decode_tps": [
+     58.38,
+     65.74,
+     70.19,
+     79.71
+    ],
+    "ttft_s": [
+     0.818,
+     1.58,
+     1.964,
+     2.638
+    ],
+    "target": "/kaggle/input/models/google/gemma-4/other/gemma-4-e4b-it-qat-w4a16-ct/2"
+   },
+   {
+    "streams": 4,
+    "wall_s": 8.5,
+    "aggregate_out_tps": 180.77,
+    "per_stream_decode_tps": [
+     50.7,
+     56.35,
+     59.71,
+     66.74
+    ],
+    "ttft_s": [
+     0.847,
+     1.637,
+     2.036,
+     2.742
+    ],
+    "target": "l_all7"
+   },
+   {
+    "streams": 4,
+    "wall_s": 8.51,
+    "aggregate_out_tps": 180.41,
+    "per_stream_decode_tps": [
+     49.68,
+     55.09,
+     61.84,
+     66.66
+    ],
+    "ttft_s": [
+     0.695,
+     1.485,
+     2.275,
+     2.752
+    ],
+    "target": "l_qo"
+   }
+  ]
+ },
+ "done": true
+}
