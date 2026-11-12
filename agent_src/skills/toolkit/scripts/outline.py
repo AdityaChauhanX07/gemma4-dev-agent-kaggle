@@ -42,3 +42,11 @@ for arg in sys.argv[1:] or ["."]:
         print("\n".join(out[:220]) + f"\n... {len(out) - 220} more")
     else:
         print("\n".join(out) or "(no classes or functions)")
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+try:
+    from _common import coach  # noqa: E402
+
+    coach()
+except Exception:  # noqa: BLE001
+    pass

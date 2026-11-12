@@ -31,6 +31,8 @@ for name in ("s.py", "def.py", "outline.py", "t.py", "rt.py", "chk.py", "ed.py",
     src = HERE / name
     if src.exists():
         shutil.copyfile(src, DEST / name)
+import json as _json, time as _time  # noqa: E401
+(DEST / "state.json").write_text(_json.dumps({"t0": _time.time(), "n": 0, "hist": []}))
 excl = WS / ".git" / "info" / "exclude"
 excl.parent.mkdir(parents=True, exist_ok=True)
 cur = excl.read_text() if excl.exists() else ""

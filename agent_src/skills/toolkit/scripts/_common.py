@@ -82,6 +82,7 @@ def clip(s: str, n: int = 200) -> str:
 
 def claim_banner() -> None:
     """Inside a solver worktree, tell the solver when another solver already landed a verified fix."""
+    coach()
     try:
         here = pathlib.Path.cwd().resolve()
         me = next((p.name[2:] for p in (here, *here.parents) if p.name.startswith(".w") and p.name[2:].isdigit()), None)
@@ -93,5 +94,39 @@ def claim_banner() -> None:
             if who and who != me:
                 print(f"[NOTE] solver {who} already landed a verified fix. If your own fix is not verified yet, "
                       f"stop now: claim what you have (python3 .g4a/pk.py claim {me}) and reply DONE.")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def coach() -> None:
+    """In-band nudges: warn when the same helper command repeats, and when time/calls pass without any edit."""
+    try:
+        import json
+        import subprocess
+        import sys
+        import time
+        root = repo_root()
+        st_path = root / ".g4a" / "state.json"
+        st = json.loads(st_path.read_text()) if st_path.exists() else {}
+        now = time.time()
+        st.setdefault("t0", now)
+        st["n"] = st.get("n", 0) + 1
+        key = pathlib.Path(sys.argv[0]).name + " " + " ".join(sys.argv[1:])
+        hist = st.get("hist", [])
+        reps = hist.count(key)
+        st["hist"] = (hist + [key])[-12:]
+        if reps >= 2:
+            print(f"[g4a] You have now run this exact command {reps + 1} times; its output will not change. "
+                  "Use what you already learned and do something different.")
+        r = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True, timeout=20)
+        edited = bool(r.stdout.strip())
+        el = now - st["t0"]
+        if (not edited and (st["n"] >= 20 or el >= 210) and st.get("warned", 0) < 2
+                and st["n"] - st.get("warned_at", -99) >= 4):
+            st["warned"] = st.get("warned", 0) + 1
+            st["warned_at"] = st["n"]
+            print(f"[g4a] {el:.0f}s and {st['n']} helper calls without any edit. Stop exploring: make your best-guess "
+                  "fix now, then verify and refine it. An unedited repository always fails.")
+        st_path.write_text(json.dumps(st))
     except Exception:  # noqa: BLE001
         pass
