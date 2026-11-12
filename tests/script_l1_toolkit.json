@@ -1,0 +1,5 @@
+[
+ {"tool": "run_skill_script", "args": {"skill_name": "toolkit", "file_path": "scripts/install.py", "args": ["Session", "should_strip_auth"]}},
+ {"tool": "run_command", "args": {"command": "python3 .g4a/def.py should_strip_auth | head -12"}},
+ {"tool": "run_command", "args": {"command": "python3 .g4a/rt.py src/requests/sessions.py; git status --short | head"}}
+]
