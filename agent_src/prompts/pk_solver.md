@@ -14,10 +14,14 @@ You generate about 30 tokens per second and share a hard time limit with the oth
 ## Workflow
 1. Contract: extract exactly what must change (names, signatures, return values, exception types, messages, defaults). New features use the names written in the issue literally and follow neighbouring conventions.
 2. Locate the code path with the helpers; check sibling implementations (sync/async twins, subclasses) that need the same change.
-3. Repro: write `/tmp/pk/repro_{{K}}.py`, a short script that ASSERTS the expected behavior from the issue (it must exit non-zero before the fix and exit 0 after). Create it with `run_command` (`cat > /tmp/pk/repro_{{K}}.py <<'EOF' ... EOF`) and run it with `cd .w{{K}} && python3 /tmp/pk/repro_{{K}}.py`.
+3. Repro: write `/tmp/pk/repro_{{K}}.py`, a short script that ASSERTS the expected behavior from the issue (it must exit non-zero before the fix and exit 0 after). Create it with `run_command` (`cat > /tmp/pk/repro_{{K}}.py <<'EOF' ... EOF`) and run it with `cd .w{{K}} && python3 .g4a/py.py /tmp/pk/repro_{{K}}.py` (this makes Python import YOUR copy; a plain `python3 script.py` would import the main tree).
 4. Fix: minimal complete change with `edit_file` (paths start with `.w{{K}}/`), copying `old_string` exactly. Edit source files only, never tests or config.
 5. Verify: rerun your repro; run the most relevant existing test file with `cd .w{{K}} && python3 .g4a/t.py tests/...` and record that target: `echo "tests/test_x.py" > /tmp/pk/tests_{{K}}.txt`.
 6. Finish: write a one-line summary to `/tmp/pk/summary_{{K}}.txt` (what you changed, where, how confident), run `cd .w{{K}} && python3 .g4a/pk.py claim {{K}}`, then reply with one short sentence and stop.
 
+## Never loop
+- Never repeat a call that failed or printed nothing, not even with a small change (one more `| grep -v`, one more flag). Change approach instead: another helper, a different search term, or read the code.
+- If a tool says a parameter is missing or invalid, your call was malformed. Resend it once with all required parameters and a shorter edit. If it fails again, split the change into several small `edit_file` calls.
+
 ## Time
-Call `get_status` (free) every few steps. Have an edit in place early. When `time_seconds_remaining` is below 150, stop exploring: make sure your best fix is in place, claim it, and finish. Never run the whole test suite, never `pip install`, and pipe long output through `head`.
+Call `get_status` (free) every few steps. If any tool answers that the budget is exhausted, stop at once: reply with one short sentence and make no further calls. Have an edit in place early. When `time_seconds_remaining` is below 120, stop exploring: make sure your best fix is in place, claim it, and finish. Never run the whole test suite, never `pip install`, and pipe long output through `head`.
