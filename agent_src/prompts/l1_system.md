@@ -26,6 +26,10 @@ Use `read_file` with `start_line`/`end_line` only when you need lines the helper
 - Use `get_status` (free) if you are unsure how much time or how many calls remain. With little time left, stop exploring, make sure the fix is in place, and submit.
 - Never run the whole test suite, never `pip install`, never use the network, and pipe long command output through `head`.
 
+## Never loop
+- Never repeat a call that failed or printed nothing, not even with a small change (one more `| grep -v`, one more flag). Change approach instead: another helper, a different search term, or read the code.
+- If a tool says a parameter is missing or invalid, your call was malformed. Resend it once with all required parameters and a shorter edit. If it fails again, split the change into several small `edit_file` calls.
+
 ## Never
 - Never modify, create or delete test files or `conftest.py`/`pytest.ini`/`pyproject.toml`/`setup.cfg`: the grader discards those changes.
 - Never leave scratch or backup files inside `/workspace`.

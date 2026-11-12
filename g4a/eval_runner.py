@@ -292,11 +292,127 @@ def start_server(model_name: str, bundle_dirs: list[pathlib.Path]):
                      max_loras=max(1, len(amap)), max_lora_rank=max(ranks) if ranks else 128,
                      scheduler_reserve_full_isl=False, tensor_parallel_size=4, startup_timeout=60 * 20, extra_args=extra)
     server = VllmServer(cfg, adapter_manifest=manifest)
+    (OUT / "vllm_logs").mkdir(exist_ok=True)
+    server.log_path = str(OUT / "vllm_logs" / "vllm_0.log")   # keep the server log (stop() unlinks log_path)
     t = time.time()
     server.start()
     log(f"vLLM up in {time.time() - t:.0f}s")
+    log_kv_capacity(server.log_path)
     registry = server.create_model_registry(aliases=[model_name], model_prefix="openai/", api_key="EMPTY")
     return server, registry, manifest
+
+
+# ------------------------------------------------------------------ vLLM freeze watchdog
+# vLLM 0.19.1 + Gemma 4 31B can wedge (scheduler stops admitting requests; vllm#39914, fixed upstream by #40946 in
+# 0.22.x): every request then hangs until the agent's session timeout. The watchdog probes the server, records the
+# freeze window, restarts the server, and the runner re-runs the tasks that overlapped a freeze.
+HANGS: list = []          # [{"start": s, "detected": s, "restarted": s}] seconds since T0
+_STATS_RE = re.compile(r"Running: (\d+) reqs, Waiting: (\d+) reqs, GPU KV cache usage: ([\d.]+)%")
+
+
+def log_kv_capacity(path: str) -> None:
+    try:
+        txt = pathlib.Path(path).read_text(errors="replace")
+        for pat in (r"GPU KV cache size: [\d,]+ tokens", r"Maximum concurrency for [\d,]+ tokens per request: [\d.]+x",
+                    r"Available KV cache memory: [\d.]+ GiB"):
+            for m in re.findall(pat, txt)[:2]:
+                log("KV:", m)
+    except Exception as e:  # noqa: BLE001
+        log("kv capacity unreadable:", e)
+
+
+def _last_stats(path: str) -> str:
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 200_000))
+            tail = f.read().decode(errors="replace")
+        m = _STATS_RE.findall(tail)
+        return "running=%s waiting=%s kv=%s%%" % m[-1] if m else "no-stats"
+    except Exception:  # noqa: BLE001
+        return "no-log"
+
+
+def _sh(cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception as e:  # noqa: BLE001
+        return f"({e})"
+
+
+class Watchdog(threading.Thread):
+    def __init__(self, server, interval: float = 30.0, timeout: float = 150.0, fails: int = 2):
+        super().__init__(daemon=True)
+        self.server, self.interval, self.timeout, self.fails = server, interval, timeout, fails
+        self.stop_evt = threading.Event()
+        self.restarts = 0
+        self.model_id = None
+
+    def probe(self) -> bool:
+        import requests
+        base = f"http://{self.server.config.host}:{self.server.config.port}"
+        try:
+            if self.model_id is None:
+                self.model_id = requests.get(base + "/v1/models", timeout=20).json()["data"][0]["id"]
+            r = requests.post(base + "/v1/chat/completions", timeout=self.timeout, json={
+                "model": self.model_id, "messages": [{"role": "user", "content": "Say OK."}], "max_tokens": 1,
+                "temperature": 0.0, "chat_template_kwargs": {"enable_thinking": False}})
+            return r.status_code == 200
+        except Exception:  # noqa: BLE001
+            return False
+
+    def restart(self) -> None:
+        log("WATCHDOG: restarting vLLM;", _last_stats(self.server.log_path))
+        log("WATCHDOG gpu:", _sh("nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader")
+            .replace("\n", " | "))
+        log("WATCHDOG mem:", _sh("free -m | sed -n 2p"))
+        self.server.log_path = ""   # keep the wedged server's log file
+        try:
+            self.server.stop(timeout=20)
+        except Exception as e:  # noqa: BLE001
+            log("WATCHDOG stop error", e)
+        me = os.getpid()
+        for pid in _sh("nvidia-smi --query-compute-apps=pid --format=csv,noheader").split():
+            if pid.isdigit() and int(pid) != me:
+                _sh(f"kill -9 {pid}")
+        time.sleep(15)
+        self.restarts += 1
+        self.server.log_path = str(OUT / "vllm_logs" / f"vllm_{self.restarts}.log")
+        self.model_id = None
+        for attempt in range(3):
+            try:
+                t = time.time()
+                self.server.start()
+                log(f"WATCHDOG: vLLM back up in {time.time() - t:.0f}s (restart {self.restarts})")
+                return
+            except Exception as e:  # noqa: BLE001
+                log(f"WATCHDOG: restart attempt {attempt} failed: {str(e)[:300]}")
+                time.sleep(30)
+
+    def run(self) -> None:
+        bad, last_ok, last_report = 0, time.time() - T0, 0.0
+        while not self.stop_evt.wait(self.interval):
+            now = time.time() - T0
+            if now - last_report >= 300:
+                last_report = now
+                log("MON", _last_stats(self.server.log_path), "| mem", _sh("free -m | sed -n 2p"),
+                    "| gpu", _sh("nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits").replace("\n", ","))
+            if self.probe():
+                bad, last_ok = 0, time.time() - T0
+                continue
+            bad += 1
+            log(f"WATCHDOG: probe failed ({bad}/{self.fails});", _last_stats(self.server.log_path))
+            if bad >= self.fails and not self.stop_evt.is_set():
+                h = {"start": round(last_ok, 1), "detected": round(time.time() - T0, 1)}
+                self.restart()
+                h["restarted"] = round(time.time() - T0, 1)
+                HANGS.append(h)
+                (OUT / "hangs.json").write_text(json.dumps(HANGS, indent=1))
+                bad, last_ok = 0, time.time() - T0
+
+
+def hang_overlap(start_s: float, end_s: float) -> bool:
+    return any(start_s < h["restarted"] and end_s > h["start"] for h in HANGS)
 
 
 def load_task_set(spec: dict) -> list:
