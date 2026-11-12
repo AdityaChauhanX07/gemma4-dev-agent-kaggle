@@ -121,7 +121,10 @@ def coach() -> None:
         r = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True, timeout=20)
         edited = bool(r.stdout.strip())
         el = now - st["t0"]
-        if (not edited and (st["n"] >= 20 or el >= 210) and st.get("warned", 0) < 2
+        cfg_path = pathlib.Path(__file__).resolve().parent / "coach_cfg.json"
+        cfg = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
+        lim_s, lim_n = float(cfg.get("no_edit_s", 210)), int(cfg.get("no_edit_calls", 20))
+        if (not edited and (st["n"] >= lim_n or el >= lim_s) and st.get("warned", 0) < 2
                 and st["n"] - st.get("warned_at", -99) >= 4):
             st["warned"] = st.get("warned", 0) + 1
             st["warned_at"] = st["n"]

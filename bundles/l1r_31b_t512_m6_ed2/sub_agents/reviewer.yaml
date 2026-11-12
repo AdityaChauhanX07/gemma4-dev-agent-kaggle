@@ -1,0 +1,11 @@
+name: reviewer
+model: gemma-4-31b-it-qat-w4a16-ct
+instruction: !include ../prompts/reviewer.md
+disallow_transfer_to_parent: true
+disallow_transfer_to_peers: true
+tools:
+  - run_command
+  - read_file
+  - get_status
+  - submit_patch
+generate_content_config: !include ../configs/reviewer_sampling.yaml

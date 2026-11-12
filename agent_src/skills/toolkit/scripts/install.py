@@ -27,7 +27,8 @@ WS = find_workspace()
 HERE = pathlib.Path(__file__).resolve().parent
 DEST = WS / ".g4a"
 DEST.mkdir(exist_ok=True)
-for name in ("s.py", "def.py", "outline.py", "t.py", "rt.py", "chk.py", "ed.py", "pk.py", "py.py", "_common.py"):
+for name in ("s.py", "def.py", "outline.py", "t.py", "rt.py", "chk.py", "ed.py", "pk.py", "py.py", "_common.py",
+             "coach_cfg.json"):
     src = HERE / name
     if src.exists():
         shutil.copyfile(src, DEST / name)
