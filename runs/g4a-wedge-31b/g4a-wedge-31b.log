@@ -1,0 +1,34 @@
+[{"stream_name":"stdout","time":58.34566705,"data":"[    56.7s] harness installed\n"}
+,{"stream_name":"stdout","time":504.075904209,"data":"[   502.4s] vLLM up in 394s\n"}
+,{"stream_name":"stdout","time":504.076291247,"data":"[   502.4s] KV: GPU KV cache size: 46,352 tokens\n"}
+,{"stream_name":"stdout","time":504.076499972,"data":"[   502.4s] KV: Maximum concurrency for 32,768 tokens per request: 8.74x\n"}
+,{"stream_name":"stdout","time":504.076639677,"data":"[   502.4s] KV: Available KV cache memory: 10.61 GiB\n"}
+,{"stream_name":"stdout","time":504.101536633,"data":"[   502.4s] tokens/word 1.717\n"}
+,{"stream_name":"stdout","time":510.952561528,"data":"[   509.3s] single_4k            ok=True frozen=False wall=6.9s no-stats lat=[6.8] in=[4027]\n"}
+,{"stream_name":"stdout","time":516.81284144,"data":"[   515.2s] single_8k            ok=True frozen=False wall=5.9s running=1 waiting=0 kv=6.3% lat=[5.9] in=[7964]\n"}
+,{"stream_name":"stdout","time":525.688021459,"data":"[   524.0s] single_12k           ok=True frozen=False wall=8.9s running=1 waiting=0 kv=7.4% lat=[8.9] in=[12099]\n"}
+,{"stream_name":"stdout","time":537.443781862,"data":"[   535.8s] single_16k           ok=True frozen=False wall=11.8s running=1 waiting=0 kv=7.7% lat=[11.7] in=[15910]\n"}
+,{"stream_name":"stdout","time":552.370816988,"data":"[   550.7s] single_20k           ok=True frozen=False wall=14.9s running=1 waiting=0 kv=7.4% lat=[14.9] in=[19883]\n"}
+,{"stream_name":"stdout","time":570.741264813,"data":"[   569.1s] single_24k           ok=True frozen=False wall=18.4s running=1 waiting=0 kv=8.5% lat=[18.3] in=[24009]\n"}
+,{"stream_name":"stdout","time":592.326948903,"data":"[   590.7s] single_28k           ok=True frozen=False wall=21.6s running=1 waiting=0 kv=8.8% lat=[21.6] in=[27841]\n"}
+,{"stream_name":"stdout","time":616.088761376,"data":"[   614.4s] single_30k           ok=True frozen=False wall=23.8s running=1 waiting=0 kv=8.5% lat=[23.7] in=[30245]\n"}
+,{"stream_name":"stdout","time":633.244902874,"data":"[   631.6s] conc2_12k            ok=True frozen=False wall=17.2s running=1 waiting=0 kv=4.0% lat=[17.0, 17.1] in=[11908, 11960]\n"}
+,{"stream_name":"stdout","time":658.550828248,"data":"[   656.9s] conc3_12k            ok=True frozen=False wall=25.3s running=3 waiting=0 kv=14.8% lat=[25.2, 25.0, 25.3] in=[11988, 11911, 11971]\n"}
+,{"stream_name":"stdout","time":692.309961763,"data":"[   690.7s] conc4_12k            ok=True frozen=False wall=33.8s running=4 waiting=0 kv=15.9% lat=[33.3, 33.2, 33.5, 33.7] in=[12008, 11960, 11995, 12055]\n"}
+,{"stream_name":"stdout","time":721.659841224,"data":"[   720.0s] conc2_20k            ok=True frozen=False wall=29.3s running=2 waiting=0 kv=13.0% lat=[29.0, 29.3] in=[19976, 19828]\n"}
+,{"stream_name":"stdout","time":756.114958527,"data":"[   754.5s] conc3_16k            ok=True frozen=False wall=34.5s running=3 waiting=0 kv=17.4% lat=[33.9, 34.2, 34.4] in=[15868, 15975, 16027]\n"}
+,{"stream_name":"stdout","time":801.889155277,"data":"[   800.2s] conc4_16k            ok=True frozen=False wall=45.8s running=4 waiting=0 kv=20.7% lat=[44.9, 44.9, 45.3, 45.7] in=[15889, 15930, 15808, 15910]\n"}
+,{"stream_name":"stdout","time":827.191842006,"data":"[   825.5s] conc3_12k_decode     ok=True frozen=False wall=25.3s running=3 waiting=0 kv=15.2% lat=[25.2, 25.0, 25.3] in=[11985, 11927, 11974]\n"}
+,{"stream_name":"stdout","time":865.948882705,"data":"[   864.3s] conc4_mixed_think    ok=True frozen=False wall=38.8s running=3 waiting=0 kv=11.9% lat=[38.7, 36.6, 28.0, 37.4] in=[12992, 9097, 5989, 11928]\n"}
+,{"stream_name":"stdout","time":920.884678929,"data":"[   919.2s] pk_like_3x           ok=True frozen=False wall=54.9s running=2 waiting=0 kv=8.5% lat=[9.4, 8.1, 8.9, 5.0, 5.5, 2.9, 3.9, 3.8, 3.9, 11.0, 9.7, 3.7] in=[3025, 4588, 6170, 7755, 9336, 10914, 12524, 14079, 15644, 3048, 4610, 6213]\n"}
+,{"stream_name":"stdout","time":982.610002895,"data":"[   981.0s] pk_like_4x           ok=True frozen=False wall=61.7s running=4 waiting=0 kv=20.5% lat=[12.0, 6.5, 7.5, 6.5, 6.0, 4.9, 6.2, 3.9, 14.0, 9.0, 12.6, 7.8] in=[4010, 5567, 7092, 8694, 10294, 11855, 13412, 14979, 4051, 5576, 7138, 8686]\n"}
+,{"stream_name":"stdout","time":1040.877512681,"data":"[  1039.2s] conc4_20k            ok=True frozen=False wall=58.3s running=3 waiting=0 kv=18.6% lat=[41.4, 54.7, 58.2, 57.9] in=[19806, 19925, 19943, 19813]\n"}
+,{"stream_name":"stdout","time":1088.05121547,"data":"[  1086.4s] conc2_30k            ok=True frozen=False wall=47.2s running=2 waiting=0 kv=17.7% lat=[47.1, 46.6] in=[30276, 30277]\n"}
+,{"stream_name":"stdout","time":1094.032015946,"data":"[  1092.4s] done\n"}
+,{"stream_name":"stderr","time":1098.587509666,"data":"/usr/local/lib/python3.12/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1098.587538192,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1098.833490646,"data":"/usr/local/lib/python3.12/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1098.833513799,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1099.67715418,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1100.728482052,"data":"[NbConvertApp] Writing 532956 bytes to __results__.html\n"}
+]

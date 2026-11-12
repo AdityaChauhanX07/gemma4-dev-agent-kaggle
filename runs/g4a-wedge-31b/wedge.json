@@ -1,0 +1,1090 @@
+[
+ {
+  "test": "single_4k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    4000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 6.9,
+  "stats_after": "no-stats",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 6.8,
+    "in": 4027,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic sounds."
+   }
+  ]
+ },
+ {
+  "test": "single_8k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    8000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 5.9,
+  "stats_after": "running=1 waiting=0 kv=6.3%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 5.9,
+    "in": 7964,
+    "out": 19,
+    "text": "This text appears to be a long sequence of randomized, nonsensical syllables and invented words."
+   }
+  ]
+ },
+ {
+  "test": "single_12k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    12000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 8.9,
+  "stats_after": "running=1 waiting=0 kv=7.4%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 8.9,
+    "in": 12099,
+    "out": 19,
+    "text": "This text appears to be a long sequence of nonsensical or constructed words and phonetic sounds."
+   }
+  ]
+ },
+ {
+  "test": "single_16k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    16000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 11.8,
+  "stats_after": "running=1 waiting=0 kv=7.7%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 11.7,
+    "in": 15910,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   }
+  ]
+ },
+ {
+  "test": "single_20k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    20000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 14.9,
+  "stats_after": "running=1 waiting=0 kv=7.4%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 14.9,
+    "in": 19883,
+    "out": 16,
+    "text": "This text appears to be a long sequence of nonsensical or invented words."
+   }
+  ]
+ },
+ {
+  "test": "single_24k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    24000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 18.4,
+  "stats_after": "running=1 waiting=0 kv=8.5%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 18.3,
+    "in": 24009,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and invented language."
+   }
+  ]
+ },
+ {
+  "test": "single_28k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    28000
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 21.6,
+  "stats_after": "running=1 waiting=0 kv=8.8%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 21.6,
+    "in": 27841,
+    "out": 17,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and syllables."
+   }
+  ]
+ },
+ {
+  "test": "single_30k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    30500
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 23.8,
+  "stats_after": "running=1 waiting=0 kv=8.5%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 23.7,
+    "in": 30245,
+    "out": 18,
+    "text": "The provided text is a long sequence of nonsensical, repetitive syllables and invented words."
+   }
+  ]
+ },
+ {
+  "test": "conc2_12k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    12000,
+    12000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 17.2,
+  "stats_after": "running=1 waiting=0 kv=4.0%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 17.0,
+    "in": 11908,
+    "out": 18,
+    "text": "This text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 17.1,
+    "in": 11960,
+    "out": 17,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and syllables."
+   }
+  ]
+ },
+ {
+  "test": "conc3_12k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    12000,
+    12000,
+    12000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 25.3,
+  "stats_after": "running=3 waiting=0 kv=14.8%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 25.2,
+    "in": 11988,
+    "out": 18,
+    "text": "The text consists of a long series of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 25.0,
+    "in": 11911,
+    "out": 18,
+    "text": "The text consists of a long sequence of nonsensical, repetitive words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 25.3,
+    "in": 11971,
+    "out": 16,
+    "text": "This text appears to be a long sequence of nonsensical or invented words."
+   }
+  ]
+ },
+ {
+  "test": "conc4_12k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    12000,
+    12000,
+    12000,
+    12000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 33.8,
+  "stats_after": "running=4 waiting=0 kv=15.9%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 33.3,
+    "in": 12008,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic sounds."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 33.2,
+    "in": 11960,
+    "out": 19,
+    "text": "The provided text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 33.5,
+    "in": 11995,
+    "out": 18,
+    "text": "The text consists of a long series of repetitive, nonsensical words and phonetic sounds."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 33.7,
+    "in": 12055,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   }
+  ]
+ },
+ {
+  "test": "conc2_20k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    20000,
+    20000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 29.3,
+  "stats_after": "running=2 waiting=0 kv=13.0%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 29.0,
+    "in": 19976,
+    "out": 16,
+    "text": "This text appears to be a long sequence of nonsensical or constructed words."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 29.3,
+    "in": 19828,
+    "out": 17,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and syllables."
+   }
+  ]
+ },
+ {
+  "test": "conc3_16k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    16000,
+    16000,
+    16000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 34.5,
+  "stats_after": "running=3 waiting=0 kv=17.4%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 33.9,
+    "in": 15868,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 34.2,
+    "in": 15975,
+    "out": 21,
+    "text": "The provided text consists of a long sequence of repetitive, nonsensical, or constructed words and syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 34.4,
+    "in": 16027,
+    "out": 19,
+    "text": "The provided text consists of a long sequence of repetitive, nonsensical syllables and invented words."
+   }
+  ]
+ },
+ {
+  "test": "conc4_16k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    16000,
+    16000,
+    16000,
+    16000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 45.8,
+  "stats_after": "running=4 waiting=0 kv=20.7%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 44.9,
+    "in": 15889,
+    "out": 16,
+    "text": "The provided text consists of a long sequence of nonsensical or invented words."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 44.9,
+    "in": 15930,
+    "out": 24,
+    "text": "The text consists of a long series of repetitive, nonsensical words and syllables that do not form a known language."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 45.3,
+    "in": 15808,
+    "out": 18,
+    "text": "This text appears to be a long sequence of nonsensical or constructed words and syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 45.7,
+    "in": 15910,
+    "out": 25,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic sounds that do not form a known language."
+   }
+  ]
+ },
+ {
+  "test": "conc3_12k_decode",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    12000,
+    12000,
+    12000
+   ],
+   "max_tokens": 1500
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 25.3,
+  "stats_after": "running=3 waiting=0 kv=15.2%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 25.2,
+    "in": 11985,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical syllables and fabricated words."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 25.0,
+    "in": 11927,
+    "out": 20,
+    "text": "The text consists of a long sequence of repetitive, nonsensical syllables and made-up words."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 25.3,
+    "in": 11974,
+    "out": 16,
+    "text": "This text appears to be a long sequence of nonsensical or constructed words."
+   }
+  ]
+ },
+ {
+  "test": "conc4_mixed_think",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    13000,
+    9000,
+    6000,
+    12000
+   ],
+   "max_tokens": 2500,
+   "think": [
+    4096,
+    1024,
+    0,
+    1024
+   ]
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 38.8,
+  "stats_after": "running=3 waiting=0 kv=11.9%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 38.7,
+    "in": 12992,
+    "out": 351,
+    "text": "The provided text consists of nonsensical or fictional words."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 36.6,
+    "in": 9097,
+    "out": 287,
+    "text": "The text consists of a long sequence of meaningless, repetitive words."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 28.0,
+    "in": 5989,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 37.4,
+    "in": 11928,
+    "out": 300,
+    "text": "The text consists of a long sequence of nonsensical or made-up words."
+   }
+  ]
+ },
+ {
+  "test": "pk_like_3x",
+  "kind": "conv",
+  "params": {
+   "n": 3,
+   "start": 3000,
+   "step": 1500,
+   "turns": 9,
+   "max_tokens": 300
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 54.9,
+  "stats_after": "running=2 waiting=0 kv=8.5%",
+  "results": [
+   [
+    {
+     "ok": true,
+     "s": 9.4,
+     "in": 3025,
+     "out": 80,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 8.1,
+     "in": 4588,
+     "out": 120,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 8.9,
+     "in": 6170,
+     "out": 103,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.0,
+     "in": 7755,
+     "out": 48,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.5,
+     "in": 9336,
+     "out": 60,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 2.9,
+     "in": 10914,
+     "out": 54,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.9,
+     "in": 12524,
+     "out": 51,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.8,
+     "in": 14079,
+     "out": 45,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.9,
+     "in": 15644,
+     "out": 45,
+     "status": 200
+    }
+   ],
+   [
+    {
+     "ok": true,
+     "s": 11.0,
+     "in": 3048,
+     "out": 97,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 9.7,
+     "in": 4610,
+     "out": 134,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.7,
+     "in": 6213,
+     "out": 43,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.2,
+     "in": 7763,
+     "out": 56,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 12.1,
+     "in": 9316,
+     "out": 160,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.0,
+     "in": 10868,
+     "out": 53,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.6,
+     "in": 12425,
+     "out": 39,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 2.6,
+     "in": 14003,
+     "out": 45,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.0,
+     "in": 15577,
+     "out": 61,
+     "status": 200
+    }
+   ],
+   [
+    {
+     "ok": true,
+     "s": 7.5,
+     "in": 3017,
+     "out": 49,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.7,
+     "in": 4548,
+     "out": 51,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 2.8,
+     "in": 6153,
+     "out": 53,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.3,
+     "in": 7698,
+     "out": 67,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.6,
+     "in": 9239,
+     "out": 40,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.8,
+     "in": 10800,
+     "out": 45,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.5,
+     "in": 12364,
+     "out": 37,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.8,
+     "in": 13924,
+     "out": 43,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.9,
+     "in": 15489,
+     "out": 45,
+     "status": 200
+    }
+   ]
+  ]
+ },
+ {
+  "test": "pk_like_4x",
+  "kind": "conv",
+  "params": {
+   "n": 4,
+   "start": 4000,
+   "step": 1500,
+   "turns": 8,
+   "max_tokens": 300
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 61.7,
+  "stats_after": "running=4 waiting=0 kv=20.5%",
+  "results": [
+   [
+    {
+     "ok": true,
+     "s": 12.0,
+     "in": 4010,
+     "out": 46,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.5,
+     "in": 5567,
+     "out": 68,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 7.5,
+     "in": 7092,
+     "out": 63,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.5,
+     "in": 8694,
+     "out": 57,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.0,
+     "in": 10294,
+     "out": 40,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.9,
+     "in": 11855,
+     "out": 39,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.2,
+     "in": 13412,
+     "out": 41,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.9,
+     "in": 14979,
+     "out": 44,
+     "status": 200
+    }
+   ],
+   [
+    {
+     "ok": true,
+     "s": 14.0,
+     "in": 4051,
+     "out": 70,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 9.0,
+     "in": 5576,
+     "out": 77,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 12.6,
+     "in": 7138,
+     "out": 106,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 7.8,
+     "in": 8686,
+     "out": 59,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 7.8,
+     "in": 10275,
+     "out": 53,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.7,
+     "in": 11817,
+     "out": 152,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 2.5,
+     "in": 13376,
+     "out": 45,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 2.4,
+     "in": 14962,
+     "out": 41,
+     "status": 200
+    }
+   ],
+   [
+    {
+     "ok": true,
+     "s": 15.1,
+     "in": 4091,
+     "out": 71,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.3,
+     "in": 5633,
+     "out": 60,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.9,
+     "in": 7196,
+     "out": 44,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 3.6,
+     "in": 8769,
+     "out": 37,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.8,
+     "in": 10324,
+     "out": 37,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.1,
+     "in": 11878,
+     "out": 43,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.2,
+     "in": 13424,
+     "out": 44,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.0,
+     "in": 15026,
+     "out": 40,
+     "status": 200
+    }
+   ],
+   [
+    {
+     "ok": true,
+     "s": 14.0,
+     "in": 4035,
+     "out": 73,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 5.9,
+     "in": 5587,
+     "out": 51,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.8,
+     "in": 7141,
+     "out": 45,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.7,
+     "in": 8685,
+     "out": 38,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 4.6,
+     "in": 10249,
+     "out": 33,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.1,
+     "in": 11847,
+     "out": 42,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.2,
+     "in": 13422,
+     "out": 44,
+     "status": 200
+    },
+    {
+     "ok": true,
+     "s": 6.1,
+     "in": 14989,
+     "out": 38,
+     "status": 200
+    }
+   ]
+  ]
+ },
+ {
+  "test": "conc4_20k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    20000,
+    20000,
+    20000,
+    20000
+   ],
+   "max_tokens": 64
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 58.3,
+  "stats_after": "running=3 waiting=0 kv=18.6%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 41.4,
+    "in": 19806,
+    "out": 19,
+    "text": "The provided text consists of a long series of repetitive, nonsensical words and phonetic sounds."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 54.7,
+    "in": 19925,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 58.2,
+    "in": 19943,
+    "out": 18,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phonetic syllables."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 57.9,
+    "in": 19813,
+    "out": 17,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and syllables."
+   }
+  ]
+ },
+ {
+  "test": "conc2_30k",
+  "kind": "conc",
+  "params": {
+   "lens": [
+    30500,
+    30500
+   ],
+   "max_tokens": 32
+  },
+  "all_ok": true,
+  "frozen": false,
+  "wall_s": 47.2,
+  "stats_after": "running=2 waiting=0 kv=17.7%",
+  "results": [
+   {
+    "ok": true,
+    "status": 200,
+    "s": 47.1,
+    "in": 30276,
+    "out": 17,
+    "text": "The text consists of a long sequence of repetitive, nonsensical words and phrases."
+   },
+   {
+    "ok": true,
+    "status": 200,
+    "s": 46.6,
+    "in": 30277,
+    "out": 17,
+    "text": "The text is a long sequence of repetitive, nonsensical words and phonetic sounds."
+   }
+  ]
+ }
+]
