@@ -1,0 +1,23 @@
+{
+  "base_model": "gemma-4-e4b-it-qat-q4_0-unquantized",
+  "served_model": "gemma-4-e4b-it-qat-q4_0-unquantized",
+  "served_name": "gemma-4-e4b-it-qat-w4a16-ct",
+  "adapter_name": "e4b_sft1",
+  "enable_thinking": false,
+  "max_len": 12288,
+  "rank": 16,
+  "alpha": 16,
+  "lr": 0.0001,
+  "epochs": 1,
+  "grad_accum": 4,
+  "max_per_instance": 2,
+  "tiers": ["lora_external_B.part00*.jsonl", "lora_external_B2.part00*.jsonl", "lora_external_A.jsonl", "lora_native_resolved.jsonl"],
+  "exclude_repos": ["fastapi/fastapi", "textualize/rich", "psf/requests", "encode/httpx"],
+  "val_frac": 0.02,
+  "seed": 0,
+  "final_message": "The fix is submitted.",
+  "quantize": "nf4",
+  "max_supervised": 8192,
+  "max_train_s": 30000,
+  "scales": {"s100": 1.0, "s050": 0.5}
+}

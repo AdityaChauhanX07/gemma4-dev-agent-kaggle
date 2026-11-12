@@ -27,10 +27,12 @@ def main() -> None:
     ap.add_argument("--bundle", action="append", required=True, help="name=path or path")
     ap.add_argument("--concurrency", type=int, default=2)
     ap.add_argument("--port", type=int, default=8011)
+    ap.add_argument("--delay", type=float, default=0.0)
+    ap.add_argument("--model", default="gemma-4-31b-it-qat-w4a16-ct")
     args = ap.parse_args()
 
     tasks_path = "/kaggle/input/competitions/gemma-4-developer-agent/tasks.jsonl"
-    mock_llm.serve(args.port, policy=args.policy, tasks=tasks_path, script=args.script)
+    mock_llm.serve(args.port, policy=args.policy, tasks=tasks_path, script=args.script, delay=args.delay)
 
     def fake_server(model_name, bundle_dirs):
         from adk_submission import ModelRegistry
@@ -52,7 +54,7 @@ def main() -> None:
         p = ROOT / path
         bundles[name] = {f.relative_to(p).as_posix(): base64.b64encode(f.read_bytes()).decode()
                          for f in sorted(p.rglob("*")) if f.is_file()}
-    run_config = {"model": "gemma-4-31b-it-qat-w4a16-ct", "tasks": {"ids": args.ids.split(",")},
+    run_config = {"model": args.model, "tasks": {"ids": args.ids.split(",")},
                   "concurrency": args.concurrency, "time_scale": 1.0, "max_hours": 1.0}
     out = R.OUT / "results.jsonl"
     if out.exists():
@@ -60,6 +62,11 @@ def main() -> None:
     dirs = R.materialize_bundles(bundles)
     asyncio.run(R.run_all(run_config, dirs))
     R.summarize()
+    if args.policy == "roles":
+        print("MOCK LOG:")
+        t0 = mock_llm.LOG[0]["t"] if mock_llm.LOG else 0
+        for e in mock_llm.LOG:
+            print(f"  +{e['t'] - t0:5.2f}s {e['role']:8s} turn={e['turn']} -> {e['reply']}")
     for line in open(out):
         r = json.loads(line)
         print({k: r.get(k) for k in ("bundle", "instance_id", "resolved", "test_exit_code", "tool_calls", "wall_s", "error")})

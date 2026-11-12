@@ -55,6 +55,24 @@ def model_dir(slug: str) -> pathlib.Path:
 
 
 # ------------------------------------------------------------------ phase A: data
+_W: dict = {}
+
+
+def _init_worker(tok_dir: str, enable_thinking: bool, max_len: int) -> None:
+    sys.path.insert(0, str(OUT))
+    from transformers import AutoTokenizer
+    _W.update(tok=AutoTokenizer.from_pretrained(tok_dir), think=enable_thinking, max_len=max_len)
+
+
+def _render_job(job):
+    from sft_data import render_with_mask
+    msgs, tools, _, _ = job
+    r = render_with_mask(_W["tok"], msgs, tools, enable_thinking=_W["think"], max_len=_W["max_len"])
+    if "error" not in r:
+        r.pop("text", None)
+    return r
+
+
 def prepare(cfg: dict) -> None:
     sys.path.insert(0, str(OUT))
     from transformers import AutoTokenizer
@@ -76,19 +94,24 @@ def prepare(cfg: dict) -> None:
             continue
         per[key] = per.get(key, 0) + 1
         kept.append(t)
-    examples, errs = [], {}
+    from multiprocessing import Pool
+    jobs = []
     for t in kept:
         msgs = list(t["messages"])
         if cfg.get("final_message") and msgs and msgs[-1].get("role") == "tool":
             msgs.append({"role": "assistant", "content": cfg["final_message"]})
-        r = render_with_mask(tok, msgs, t["tools"], enable_thinking=cfg.get("enable_thinking", False),
-                             max_len=cfg["max_len"])
+        jobs.append((msgs, t["tools"], t.get("instance"), t["tier"]))
+    with Pool(min(16, os.cpu_count() or 4), initializer=_init_worker,
+              initargs=(str(model_dir(cfg["served_model"])), cfg.get("enable_thinking", False), cfg["max_len"])) as pool:
+        results = pool.map(_render_job, jobs, chunksize=4)
+    examples, errs = [], {}
+    for r, (_, _, inst, tier) in zip(results, jobs):
         if "error" in r:
             k = r["error"].split(" ")[0]
             errs[k] = errs.get(k, 0) + 1
             continue
-        examples.append({"input_ids": r["input_ids"], "labels": r["labels"], "instance": t.get("instance"),
-                         "tier": t["tier"], "n": r["n_tokens"], "sup": r["n_supervised"]})
+        examples.append({"input_ids": r["input_ids"], "labels": r["labels"], "instance": inst, "tier": tier,
+                         "n": r["n_tokens"], "sup": r["n_supervised"]})
     insts = sorted({e["instance"] for e in examples})
     rng.shuffle(insts)
     n_val = max(8, int(len(insts) * cfg.get("val_frac", 0.02)))
@@ -114,7 +137,7 @@ def worker(cfg: dict) -> None:
     import torch
     import torch.distributed as dist
     from peft import LoraConfig, get_peft_model
-    from transformers import AutoModelForImageTextToText, BitsAndBytesConfig
+    from transformers import BitsAndBytesConfig, Gemma4ForConditionalGeneration
 
     dist.init_process_group("nccl")
     rank, world = dist.get_rank(), dist.get_world_size()
@@ -131,8 +154,8 @@ def worker(cfg: dict) -> None:
             load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
             bnb_4bit_use_double_quant=True,
             llm_int8_skip_modules=["vision_tower", "audio_tower", "embed_vision", "embed_audio", "lm_head"])
-    model = AutoModelForImageTextToText.from_pretrained(str(model_dir(cfg["base_model"])), dtype=torch.bfloat16,
-                                                        device_map={"": local}, **qkw)
+    model = Gemma4ForConditionalGeneration.from_pretrained(str(model_dir(cfg["base_model"])), dtype=torch.bfloat16,
+                                                        device_map={"": local}, attn_implementation="sdpa", **qkw)
     model.config.use_cache = False
     for p in model.parameters():
         p.requires_grad_(False)
@@ -148,7 +171,7 @@ def worker(cfg: dict) -> None:
         assert not any("vision" in n or "audio" in n for n in names), "LoRA leaked into vision/audio towers"
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=cfg["lr"], weight_decay=0.0, betas=(0.9, 0.99))
-    steps_per_epoch = math.ceil(len(train) / (world * cfg["grad_accum"]))
+    steps_per_epoch = (len(train) // world) // cfg["grad_accum"]
     total = steps_per_epoch * cfg["epochs"]
     warm = max(5, int(0.03 * total))
 
@@ -157,16 +180,37 @@ def worker(cfg: dict) -> None:
             return cfg["lr"] * (s + 1) / warm
         return cfg["lr"] * 0.5 * (1 + math.cos(math.pi * min(1.0, (s - warm) / max(1, total - warm))))
 
+    from torch.utils.checkpoint import checkpoint
+    inner = model.base_model.model   # Gemma4ForConditionalGeneration
+    final_norm = inner.model.language_model.norm
+    W = inner.lm_head.weight          # tied to embed_tokens, frozen
+    cap = inner.config.get_text_config().final_logit_softcapping
+    captured: dict = {}
+    final_norm.register_forward_hook(lambda m, i, o: captured.__setitem__("h", o))
+
+    def _chunk_ce(hc, tc):
+        lg = hc @ W.t()
+        if cap:
+            lg = torch.tanh(lg / cap) * cap
+        return torch.nn.functional.cross_entropy(lg.float(), tc, reduction="sum")
+
     def loss_on(ex) -> torch.Tensor:
         ids = torch.tensor([ex["input_ids"]], device=dev)
         lab = torch.tensor(ex["labels"], device=dev)
         pos = torch.nonzero(lab[1:] != -100).squeeze(-1)   # predict token t+1 at position t
         if pos.numel() == 0:
             return torch.zeros((), device=dev, requires_grad=True)
-        out = model(input_ids=ids, logits_to_keep=pos, use_cache=False)
-        logits = out.logits[0].float()
-        tgt = lab[1:][pos]
-        return torch.nn.functional.cross_entropy(logits, tgt)
+        mx = cfg.get("max_supervised", 8192)
+        if pos.numel() > mx:   # unbiased subsample keeps memory bounded on very long trajectories
+            pos = pos[torch.randperm(pos.numel(), device=dev)[:mx]].sort().values
+        captured.clear()
+        model(input_ids=ids, logits_to_keep=1, use_cache=False)   # full transformer; tiny logits
+        hs = captured["h"][0].index_select(0, pos)                # [P, H] normed final hidden states
+        tgt = lab[1:].index_select(0, pos)
+        tot = torch.zeros((), device=dev)
+        for c in range(0, hs.shape[0], 512):   # only one chunk of [512, vocab] logits alive at a time
+            tot = tot + checkpoint(_chunk_ce, hs[c:c + 512], tgt[c:c + 512], use_reentrant=False)
+        return tot / tgt.numel()
 
     def evaluate() -> float:
         model.eval()
@@ -185,11 +229,16 @@ def worker(cfg: dict) -> None:
         log(f"val loss before: {v0:.4f}  | train {len(train)} ex, {total} optimizer steps, world {world}")
     step, t_start, hist = 0, time.time(), []
     model.train()
+    stopped = False
     for ep in range(cfg["epochs"]):
+        if stopped:
+            break
         order = list(range(len(train)))
         random.Random(cfg.get("seed", 0) + ep).shuffle(order)
-        mine = order[rank::world]
-        n_local = len(mine) - len(mine) % cfg["grad_accum"]
+        per_rank = len(train) // world
+        n_local = per_rank - per_rank % cfg["grad_accum"]
+        mine = order[rank::world][:n_local]
+        stop = torch.zeros(1, device=dev)
         for i in range(0, n_local, cfg["grad_accum"]):
             for g in opt.param_groups:
                 g["lr"] = lr_at(step)
@@ -207,12 +256,18 @@ def worker(cfg: dict) -> None:
             opt.zero_grad(set_to_none=True)
             step += 1
             hist.append(acc)
+            if rank == 0 and step == 1:
+                log(f"peak GPU memory after step 1: {torch.cuda.max_memory_allocated() / 2**30:.1f} GiB")
             if rank == 0 and (step % 10 == 0 or step == 1):
                 el = time.time() - t_start
                 log(f"ep {ep} step {step}/{total} loss {sum(hist[-10:]) / len(hist[-10:]):.4f} lr {lr_at(step):.2e} "
                     f"{el / step:.1f}s/step eta {el / step * (total - step) / 60:.1f} min")
-            if time.time() - T0 > cfg.get("max_hours", 10.5) * 3600:
-                break
+            if step % 5 == 0:   # every rank must agree on stopping, or the next all_reduce deadlocks
+                stop.fill_(1.0 if (rank == 0 and time.time() - T0 > cfg.get("max_train_s", 9 * 3600)) else 0.0)
+                dist.broadcast(stop, 0)
+                if stop.item() > 0:
+                    stopped = True
+                    break
     v1 = evaluate()
     if rank == 0:
         log(f"val loss after: {v1:.4f} (before {v0:.4f})")
@@ -226,6 +281,7 @@ def worker(cfg: dict) -> None:
 
 # ------------------------------------------------------------------ phase C: vLLM-ready adapter
 def finalize(cfg: dict) -> None:
+    import torch
     from safetensors.torch import load_file, save_file
     src = OUT / "adapter_raw"
     st = load_file(str(src / "adapter_model.safetensors"))
@@ -234,7 +290,7 @@ def finalize(cfg: dict) -> None:
         k2 = k
         if not k2.startswith("base_model.model.model.language_model."):
             raise SystemExit(f"unexpected adapter key {k}")
-        fixed[k2] = v.to(dtype=__import__("torch").bfloat16).contiguous()
+        fixed[k2] = v.to(dtype=torch.bfloat16).contiguous()
     for scale_name, mult in (cfg.get("scales") or {"s100": 1.0}).items():
         dst = OUT / "adapters" / f"{cfg['adapter_name']}_{scale_name}"
         dst.mkdir(parents=True, exist_ok=True)
@@ -242,7 +298,7 @@ def finalize(cfg: dict) -> None:
         save_file(out, str(dst / "adapter_model.safetensors"))
         ac = json.loads((src / "adapter_config.json").read_text())
         ac["target_modules"] = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-        ac["base_model_name_or_path"] = f"google/{cfg['served_model']}"
+        ac["base_model_name_or_path"] = f"google/{cfg.get('served_name', cfg['served_model'])}"
         ac["inference_mode"] = True
         for junk in ("eva_config", "corda_config", "qalora_group_size", "use_qalora", "alora_invocation_tokens",
                      "arrow_config", "ensure_weight_tying", "target_parameters", "lora_bias", "layer_replication",
@@ -266,7 +322,8 @@ def main(cfg: dict, sft_data_src: str) -> None:
     import torch
     n = torch.cuda.device_count()
     log(f"launching torchrun on {n} GPUs")
-    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+               PYTORCH_ALLOC_CONF="expandable_segments:True")
     r = subprocess.run([sys.executable, "-m", "torch.distributed.run", f"--nproc_per_node={n}", sys.argv[0], "--worker"],
                        env=env)
     log("torchrun exit", r.returncode)

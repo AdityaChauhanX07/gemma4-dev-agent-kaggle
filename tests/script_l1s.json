@@ -1,0 +1,13 @@
+{
+ "setup": [
+  {"tool": "run_skill_script", "args": {"skill_name": "toolkit", "file_path": "scripts/install.py", "args": ["should_strip_auth", "rebuild_auth"]}},
+  {"text": "ready"}
+ ],
+ "single": [
+  {"tool": "run_command", "args": {"command": "ls .g4a && python3 .g4a/def.py should_strip_auth | head -5"}},
+  {"gold_in": "."},
+  {"tool": "run_command", "args": {"command": "python3 .g4a/chk.py | head -8"}},
+  {"tool": "submit_patch", "args": {}},
+  {"text": "Submitted."}
+ ]
+}
