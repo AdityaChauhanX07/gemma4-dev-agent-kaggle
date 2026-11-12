@@ -1,0 +1,24 @@
+{
+ "trajectories": 1556,
+ "kept_after_cap": 1207,
+ "rendered": 1204,
+ "errors": {
+  "too": 3
+ },
+ "train": 1180,
+ "val": 24,
+ "train_tokens": 12723450,
+ "train_supervised": 1202236,
+ "len_p50": 11604,
+ "by_tier": {
+  "lora_external_B2.part003.jsonl": 129,
+  "lora_external_B.part002.jsonl": 194,
+  "lora_external_B2.part001.jsonl": 144,
+  "lora_external_B.part000.jsonl": 176,
+  "lora_external_B.part001.jsonl": 176,
+  "lora_external_A.jsonl": 14,
+  "lora_external_B.part003.jsonl": 50,
+  "lora_external_B2.part000.jsonl": 157,
+  "lora_external_B2.part002.jsonl": 140
+ }
+}
