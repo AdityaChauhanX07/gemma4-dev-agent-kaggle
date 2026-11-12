@@ -65,6 +65,8 @@ def main() -> None:
     ap.add_argument("--dataset", default=None, help="owner/slug of a private dataset holding the bundle")
     ap.add_argument("--dataset-subdir", default="")
     ap.add_argument("--out", default="kaggle")
+    ap.add_argument("--adapter", action="append", default=[],
+                    help="TRAIN_KERNEL_SLUG:ADAPTER_DIR=ADAPTER_NAME (copied into adapters/ADAPTER_NAME at run time)")
     args = ap.parse_args()
 
     bundle = pathlib.Path(args.bundle).resolve()
@@ -90,6 +92,21 @@ with zipfile.ZipFile(out) as z:
     for n in z.namelist():
         print("  ", n)
 '''
+    adapter_code = ""
+    kernel_sources = []
+    for spec in args.adapter:
+        left, name = spec.split("=", 1)
+        ks, src = left.split(":", 1)
+        kernel_sources.append(f"{USER}/{ks}")
+        adapter_code += f'''
+import glob as _g, hashlib as _h, pathlib as _p
+_hits = [_p.Path(h).parent for h in _g.glob("/kaggle/input/**/adapters/{src}/adapter_model.safetensors", recursive=True)]
+assert len(_hits) >= 1, "adapter {src} not attached"
+for _f in ("adapter_config.json", "adapter_model.safetensors"):
+    FILES["adapters/{name}/" + _f] = (_hits[0] / _f).read_bytes()
+print("adapter {name} <- {src}:", _h.sha256(FILES["adapters/{name}/adapter_model.safetensors"]).hexdigest()[:12],
+      len(FILES["adapters/{name}/adapter_model.safetensors"]), "bytes")
+'''
     if args.dataset:
         sub = args.dataset_subdir.strip("/")
         load = f'''
@@ -112,7 +129,9 @@ FILES = {{p.relative_to(base).as_posix(): p.read_bytes() for p in sorted(base.rg
     nb = {
         "cells": [
             md_cell(f"# {args.title}\n\nWrites `submission.zip` (bundle digest `{dg}`).\n\n{args.note}\n\nFiles:\n{listing}\n"),
-            code_cell(load + common_tail),
+            code_cell(load + adapter_code + common_tail.replace(
+                'assert h.hexdigest()[:12] == "' + dg + '", "bundle digest mismatch"',
+                '' if args.adapter else 'assert h.hexdigest()[:12] == "' + dg + '", "bundle digest mismatch"')),
         ],
         "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                      "language_info": {"name": "python"}},
@@ -132,7 +151,7 @@ FILES = {{p.relative_to(base).as_posix(): p.read_bytes() for p in sorted(base.rg
         "enable_internet": False,
         "dataset_sources": sources,
         "competition_sources": [COMPETITION],
-        "kernel_sources": [],
+        "kernel_sources": sorted(set(kernel_sources)),
         "model_sources": [],
     }
     (out_dir / "kernel-metadata.json").write_text(json.dumps(meta, indent=2))

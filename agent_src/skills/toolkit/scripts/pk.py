@@ -15,7 +15,8 @@ import shutil
 import subprocess
 import sys
 
-PK = pathlib.Path("/tmp/pk")
+PK = pathlib.Path(os.environ.get("TMPDIR") or "/tmp") / "pk"   # same dir shell commands reach as /tmp/pk (sandbox-aware)
+TEST_RESULTS: dict = {}
 
 
 def main_root() -> pathlib.Path:
@@ -108,10 +109,10 @@ def cmd_setup(k: int) -> None:
     PK.mkdir(exist_ok=True)
     excl = ROOT / ".git" / "info" / "exclude"
     cur = excl.read_text() if excl.exists() else ""
-    add = [f".w{i}/" for i in range(1, k + 1) if f".w{i}/" not in cur] + ([".g4a/"] if ".g4a/" not in cur else [])
+    add = [f".w{i}/" for i in range(0, k + 1) if f".w{i}/" not in cur] + ([".g4a/"] if ".g4a/" not in cur else [])
     if add:
         excl.write_text(cur + ("" if cur.endswith("\n") or not cur else "\n") + "\n".join(add) + "\n")
-    for i in range(1, k + 1):
+    for i in range(0, k + 1):   # .w0 = pristine baseline used only by `eval` to validate repros/tests
         if not (wt(i) / ".git").exists():
             code, out = sh(["git", "worktree", "add", "--detach", "-f", str(wt(i)), "HEAD"], cwd=ROOT, timeout=300)
             if code != 0:
@@ -119,10 +120,11 @@ def cmd_setup(k: int) -> None:
                 continue
         if (ROOT / ".g4a").is_dir():
             shutil.copytree(ROOT / ".g4a", wt(i) / ".g4a", dirs_exist_ok=True)
-    print(f"ready: {', '.join(f'.w{i}' for i, _ in worktrees())} | shared notes dir /tmp/pk")
+    print(f"ready: {', '.join(f'.w{i}' for i, _ in worktrees() if i > 0)} | shared notes dir /tmp/pk")
 
 
 def cmd_claim(n: int) -> None:
+    PK.mkdir(exist_ok=True)
     if not source_only(cand_diff(wt(n))).strip():
         print(f"candidate {n}: no source changes to claim")
         return
@@ -137,13 +139,15 @@ def cmd_claim(n: int) -> None:
 
 
 def run_repro(script: pathlib.Path, path: pathlib.Path) -> bool:
-    code, _ = sh([sys.executable, str(script)], cwd=path, env=env_for(path), timeout=60)
+    code, _ = sh([sys.executable, str(script)], cwd=path, env=env_for(path), timeout=30)
     return code == 0
 
 
 def cmd_eval() -> None:
     cands = {}
     for n, p in worktrees():
+        if n == 0:
+            continue
         d = source_only(cand_diff(p))
         if d.strip():
             cands[n] = d
@@ -158,6 +162,33 @@ def cmd_eval() -> None:
             tests[n] = [t for t in f.read_text().split() if t.strip()][:3]
     norm = {n: re.sub(r"\s+", "", "".join(ln for ln in d.splitlines() if ln[:1] in "+-" and ln[:3] not in ("+++", "---")))
             for n, d in cands.items()}
+    base = wt(0) if (wt(0) / ".git").exists() else None
+    if base is not None:   # a repro only counts if it FAILS on the original code
+        invalid = [m for m, sc in repros.items() if run_repro(sc, base)]
+        for m in invalid:
+            repros.pop(m)
+    else:
+        invalid = []
+    test_targets = sorted({t for ts in tests.values() for t in ts})
+    base_red = []
+    if base is not None and test_targets:   # keep only targets that pass on the original code (regression guard)
+        keep = []
+        for t in test_targets:
+            code, _ = sh([sys.executable, "-m", "pytest", t, "-q", "-x", "-p", "no:cacheprovider"], cwd=base,
+                         env=env_for(base), timeout=90)
+            (keep if code == 0 else base_red).append(t)
+        test_targets = keep
+    global TEST_RESULTS
+    TEST_RESULTS = {}
+    if test_targets:   # run every candidate's worktree against the union of solver-chosen tests, in parallel
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _t(n):
+            code, _ = sh([sys.executable, "-m", "pytest", *test_targets, "-q", "-x", "-p", "no:cacheprovider"],
+                         cwd=wt(n), env=env_for(wt(n)), timeout=90)
+            return n, (code == 0 if code != 124 else None)
+        with ThreadPoolExecutor(max_workers=len(cands)) as ex:
+            TEST_RESULTS = dict(ex.map(_t, list(cands)))
     rows = []
     for n, d in cands.items():
         files = sorted(set(re.findall(r"^\+\+\+ b/(\S+)", d, re.M)))
@@ -166,12 +197,7 @@ def cmd_eval() -> None:
         syntax_ok = all(sh([sys.executable, "-m", "py_compile", str(wt(n) / f)])[0] == 0 for f in files if f.endswith(".py")
                         and (wt(n) / f).exists())
         repro_pass = {m: run_repro(s, wt(n)) for m, s in repros.items()}
-        test_targets = sorted({t for ts in tests.values() for t in ts})
-        tpass = None
-        if test_targets:
-            code, out = sh([sys.executable, "-m", "pytest", *test_targets, "-q", "-x", "-p", "no:cacheprovider"],
-                           cwd=wt(n), env=env_for(wt(n)), timeout=150)
-            tpass = code == 0
+        tpass = TEST_RESULTS.get(n)
         agree = sum(1 for m in cands if m != n and norm[m] == norm[n])
         summ = (PK / f"summary_{n}.txt").read_text().strip()[:200] if (PK / f"summary_{n}.txt").exists() else ""
         score = (3 * sum(repro_pass.values()) + (4 if tpass else 0) + 2 * agree + (2 if syntax_ok else -10)
@@ -181,8 +207,10 @@ def cmd_eval() -> None:
                          score=round(score, 2), summary=summ))
     rows.sort(key=lambda r: -r["score"])
     claimed = (PK / "claimed_by").read_text().strip() if (PK / "claimed_by").exists() else "none"
-    print(f"main tree currently holds candidate: {claimed} | repro scripts: {sorted(repros)} | "
-          f"test targets: {sorted({t for ts in tests.values() for t in ts}) or 'none'}")
+    print(f"main tree holds candidate: {claimed} | valid repros (fail on original code): {sorted(repros) or 'none'}"
+          f"{f' | ignored repros that already pass on original: {invalid}' if invalid else ''} | "
+          f"regression tests (green on original): {test_targets or 'none'}"
+          f"{f' | ignored targets already failing on original: {base_red}' if base_red else ''}")
     for r in rows:
         print(json.dumps(r))
     print(f"RECOMMENDED: candidate {rows[0]['n']} (run: python3 .g4a/pk.py apply {rows[0]['n']}"

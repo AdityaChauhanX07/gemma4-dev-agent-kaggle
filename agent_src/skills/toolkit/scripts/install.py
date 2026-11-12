@@ -27,7 +27,7 @@ WS = find_workspace()
 HERE = pathlib.Path(__file__).resolve().parent
 DEST = WS / ".g4a"
 DEST.mkdir(exist_ok=True)
-for name in ("s.py", "def.py", "outline.py", "t.py", "rt.py", "chk.py", "_common.py"):
+for name in ("s.py", "def.py", "outline.py", "t.py", "rt.py", "chk.py", "pk.py", "py.py", "_common.py"):
     src = HERE / name
     if src.exists():
         shutil.copyfile(src, DEST / name)
@@ -60,7 +60,11 @@ print("""helpers (run with run_command from /workspace; all output is compact):
   python3 .g4a/rt.py FILE_OR_MODULE                      likely test files for a source file
   python3 .g4a/t.py TEST_TARGET [-k EXPR]                run pytest on a target, summarized (never run the whole suite)
   python3 .g4a/chk.py                                    compile-check changed files + show your diff""")
-kws = [a for a in sys.argv[1:] if a.strip()]
+pk_k = next((int(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--pk=")), 0)
+if pk_k:
+    r = subprocess.run([sys.executable, str(DEST / "pk.py"), "setup", str(pk_k)], cwd=WS, capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip()[-500:])
+kws = [a for a in sys.argv[1:] if a.strip() and not a.startswith("--pk=")]
 if kws:
     print("\nsearch:", " | ".join(kws))
     pattern = "|".join(re.escape(k) for k in kws)
