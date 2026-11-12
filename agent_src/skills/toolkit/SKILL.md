@@ -14,3 +14,4 @@ Afterwards call them with `run_command` from `/workspace`:
 - `python3 .g4a/rt.py FILE_OR_MODULE` related test files
 - `python3 .g4a/t.py TEST_TARGET [-k EXPR]` run targeted tests, summarized
 - `python3 .g4a/chk.py` compile-check changed files and show the diff
+- `python3 .g4a/ed.py FILE <<'EOF' ... EOF` edit with SEARCH/REPLACE blocks (`--lines A-B`, `--new`)
