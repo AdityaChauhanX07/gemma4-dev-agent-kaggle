@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Build Budget-Fit-derived 31B variants: bundles/calib_budgetfit copied unchanged, then exact, asserted edits.
+
+python3 tools/build_bf.py [variant ...]      (default: all)
+
+Every edit is a literal replace that must match exactly once, so each variant's difference from the public
+Budget-Fit bundle is explicit (see `diff -r bundles/calib_budgetfit bundles/<variant>`).
+Budget-Fit: public bundle by bliverrigpdoge (Apache 2.0), LB 0.22 by its author, 0.18 in our submission #1.
+"""
+
+from __future__ import annotations
+
+import pathlib
+import shutil
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_bundles import validate  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+BASE = ROOT / "bundles" / "calib_budgetfit"
+OUT = ROOT / "bundles"
+SKILLS = ROOT / "agent_src" / "skills"
+
+# --- edit sets -------------------------------------------------------------------------------------------------
+
+# More tool calls for hard tasks: 28 -> 36, with Budget-Fit's own schedule scaled by the same factor (~1.3).
+# Evidence: on FreshSWE's issue split, 25% of the reference agent's solved tasks used more than 28 calls.
+C36_PROMPT = [
+    ("## Budget: 28 tool calls, 8 minutes", "## Budget: 36 tool calls, 8 minutes"),
+    ("- You have at most 28 tool calls and 8 minutes for this task.",
+     "- You have at most 36 tool calls and 8 minutes for this task."),
+    ("- Use at most about 10 tool calls to find and read the code.",
+     "- Use at most about 13 tool calls to find and read the code."),
+    ("- By your 12th tool call you must have edited a source file.",
+     "- By your 15th tool call you must have edited a source file."),
+    ("Runs that are still only reading after 12 calls almost never succeed",
+     "Runs that are still only reading after 15 calls almost never succeed"),
+    ("Do not start new exploration after your 20th tool call.",
+     "Do not start new exploration after your 28th tool call."),
+]
+C36_EVAL = {"max_tool_calls": (28, 36)}
+
+# Think before the first edit. Evidence: of the reference agent's 123 unresolved FreshSWE issue tasks, 54% edited
+# the right files with a wrong fix and 20% missed some of the files the fix needed; only 8% picked a wrong file.
+THINK_INSERT = [(
+    "### 2. Implement the Solution Directly\n",
+    "- Before your first edit, think it through once: the exact behavior the issue asks for (inputs, outputs, "
+    "exception types and messages, the edge cases it mentions) and every code path that produces the wrong behavior "
+    "(sibling methods, overloads, other branches and callers handling the same case), not just the first match. "
+    "Then edit all of them.\n",
+)]
+
+# Regression check on the existing test file of the changed module. The scorer grades whole test FILES (targets are
+# the files the reference test patch touches), so breaking another test in that file fails the task.
+REG_INSERT = [(
+    "instead of running the test runner across the repo.\n",
+    "- **Regression check before submitting**: run the existing test file that covers the module you changed once, "
+    "e.g. `python3 -m pytest tests/test_<module>.py -q 2>&1 | tail -15`. Graders run whole test files, so a failure "
+    "caused by your change means the fix is wrong or incomplete: correct it. Failures unrelated to your change can be "
+    "ignored.\n",
+)]
+REG_PROMPT = [
+    ("- After your edit: one compile check or one targeted test, a correction if needed, then `submit_patch`.",
+     "- After your edit: one targeted test or repro run, the regression check, a correction if needed, then "
+     "`submit_patch`."),
+    # Budget-Fit's step 4 says to submit "immediately" once the targeted test passes; keep the check before it
+    ("- Once your targeted test passes:", "- Once your targeted test and the regression check pass:"),
+]
+
+VARIANTS: dict[str, dict] = {
+    "bf_c36": dict(prompt=C36_PROMPT, eval=C36_EVAL),
+    "bf_think": dict(insert_after=THINK_INSERT),
+    "bf_reg": dict(prompt=REG_PROMPT, insert_after=REG_INSERT),
+    # screening arm: all three changes (single-change arms are kept for ablation if it wins)
+    "bf_plus": dict(prompt=C36_PROMPT + REG_PROMPT, insert_after=THINK_INSERT + REG_INSERT, eval=C36_EVAL),
+}
+
+
+def replace_once(text: str, old: str, new: str, where: str) -> str:
+    n = text.count(old)
+    assert n == 1, f"{where}: expected exactly one {old!r}, found {n}"
+    return text.replace(old, new)
+
+
+def build(name: str, v: dict) -> pathlib.Path:
+    d = OUT / name
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(BASE, d)
+    sp = d / "prompts" / "system.md"
+    t = sp.read_text()
+    for old, new in v.get("prompt", []):
+        t = replace_once(t, old, new, f"{name}/prompts/system.md")
+    for anchor, block in v.get("insert_after", []):
+        t = replace_once(t, anchor, anchor + block, f"{name}/prompts/system.md")
+    sp.write_text(t)
+    ep = d / "eval_config.yaml"
+    e = ep.read_text()
+    for key, (old, new) in v.get("eval", {}).items():
+        e = replace_once(e, f"  {key}: {old}\n", f"  {key}: {new}\n", f"{name}/eval_config.yaml")
+    ep.write_text(e)
+    for key, (old, new) in v.get("sampling", {}).items():
+        cp = d / "configs" / "sampling.yaml"
+        cp.write_text(replace_once(cp.read_text(), f"{key}: {old}\n", f"{key}: {new}\n", f"{name}/sampling"))
+    if v.get("skill"):
+        shutil.copytree(SKILLS / v["skill"], d / "skills" / v["skill"],
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
+        ap = d / "agent.yaml"
+        ap.write_text(replace_once(ap.read_text(), "generate_content_config:",
+                                   f"skills:\n  - skills/{v['skill']}\ngenerate_content_config:", f"{name}/agent.yaml"))
+    return d
+
+
+if __name__ == "__main__":
+    for n in sys.argv[1:] or list(VARIANTS):
+        validate(build(n, VARIANTS[n]))
