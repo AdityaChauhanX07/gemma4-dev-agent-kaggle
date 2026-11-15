@@ -1,0 +1,10 @@
+name: solver_1
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Independent solver attempt 1 in the main tree /workspace.
+instruction: !include ../prompts/solver_1.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - get_status
+generate_content_config: !include ../configs/solver_1_sampling.yaml

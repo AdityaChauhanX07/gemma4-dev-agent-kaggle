@@ -19,6 +19,18 @@ PK = pathlib.Path(os.environ.get("TMPDIR") or "/tmp") / "pk"   # same dir shell 
 TEST_RESULTS: dict = {}
 
 
+def _cfg() -> dict:
+    try:
+        return json.loads((pathlib.Path(__file__).resolve().parent / "coach_cfg.json").read_text())
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+CFG = _cfg()
+ANCHOR = bool(CFG.get("anchor"))          # candidate 1 is the main tree itself (anchor solver edits /workspace)
+ANCHOR_BONUS = float(CFG.get("anchor_bonus", 1.0))
+
+
 def main_root() -> pathlib.Path:
     p = pathlib.Path.cwd().resolve()
     for q in (p, *p.parents):
@@ -43,11 +55,14 @@ def sh(cmd, cwd=None, env=None, timeout=120):
 
 
 def wt(n) -> pathlib.Path:
-    return ROOT / f".w{n}"
+    return ROOT if (ANCHOR and int(n) == 1) else ROOT / f".w{n}"
 
 
 def worktrees():
-    return sorted((int(p.name[2:]), p) for p in ROOT.glob(".w*") if p.name[2:].isdigit() and (p / ".git").exists())
+    out = sorted((int(p.name[2:]), p) for p in ROOT.glob(".w*") if p.name[2:].isdigit() and (p / ".git").exists())
+    if ANCHOR:
+        out = sorted([x for x in out if x[0] != 1] + [(1, ROOT)])
+    return out
 
 
 def cand_diff(path: pathlib.Path) -> str:
@@ -62,17 +77,37 @@ def is_testish(f: str) -> bool:
 
 
 def source_only(diff: str) -> str:
-    """Drop file sections touching tests/config (the grader discards them anyway)."""
-    out, keep = [], True
+    """Drop file sections touching tests/config (the grader discards them anyway), bytecode and binary files."""
+    sections, cur = [], []
     for line in diff.splitlines(keepends=True):
-        m = re.match(r"^diff --git a/(\S+) b/(\S+)", line)
+        if line.startswith("diff --git ") and cur:
+            sections.append(cur)
+            cur = []
+        cur.append(line)
+    if cur:
+        sections.append(cur)
+    out = []
+    for sec in sections:
+        m = re.match(r"^diff --git a/(\S+) b/(\S+)", sec[0])
         if m:
             f = m.group(2)
-            keep = not (is_testish(f) or pathlib.PurePosixPath(f).name in
-                        ("pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini"))
-        if keep:
-            out.append(line)
+            if (is_testish(f) or pathlib.PurePosixPath(f).name in ("pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini")
+                    or "__pycache__/" in f or f.endswith((".pyc", ".pyo"))
+                    or any(ln.startswith(("GIT binary patch", "Binary files ")) for ln in sec)):
+                continue
+        out.extend(sec)
     return "".join(out)
+
+
+def py_ok(path: pathlib.Path) -> bool:
+    """Syntax check without writing bytecode into the repository."""
+    try:
+        compile(path.read_text(encoding="utf-8", errors="replace"), str(path), "exec", dont_inherit=True)
+        return True
+    except SyntaxError:
+        return False
+    except Exception:  # noqa: BLE001  (null bytes, odd encodings: not this check's business)
+        return True
 
 
 def env_for(path: pathlib.Path):
@@ -88,21 +123,38 @@ def root_dirty() -> bool:
     return bool(d or u)
 
 
-def apply_to_root(n: int) -> str:
-    diff = source_only(cand_diff(wt(n)))
-    if not diff.strip():
-        return f"candidate {n} has no source changes"
+def reset_root() -> None:
     sh(["git", "checkout", "--", "."], cwd=ROOT)
     sh(["git", "clean", "-fdq"], cwd=ROOT)   # excluded dirs (.wN, .g4a) survive: no -x
-    p = PK / f"cand_{n}.diff"
-    PK.mkdir(exist_ok=True)
-    p.write_text(diff)
+
+
+def git_apply(p: pathlib.Path):
     code, out = sh(["git", "apply", "--whitespace=nowarn", str(p)], cwd=ROOT)
     if code != 0:
         code, out = sh(["git", "apply", "--3way", "--whitespace=nowarn", str(p)], cwd=ROOT)
+    return code, out
+
+
+def apply_to_root(n: int) -> str:
+    if ANCHOR and int(n) == 1:
+        return "kept the main tree's own fix (candidate 1)"
+    diff = source_only(cand_diff(wt(n)))
+    if not diff.strip():
+        return f"candidate {n} has no source changes"
+    PK.mkdir(exist_ok=True)
+    prev = PK / "root_before.diff"   # what the main tree holds now (restored if this apply fails)
+    prev.write_text(source_only(cand_diff(ROOT)))
+    reset_root()
+    p = PK / f"cand_{n}.diff"
+    p.write_text(diff)
+    code, out = git_apply(p)
+    if code != 0:
+        reset_root()
+        restored = prev.read_text().strip() and git_apply(prev)[0] == 0
+        return f"FAILED to apply candidate {n}" + (" (main tree restored to its previous fix)" if restored else "") + \
+            f": {out[-300:]}"
     stat = sh(["git", "diff", "HEAD", "--stat"], cwd=ROOT)[1].strip().splitlines()
-    return (f"applied candidate {n} to main tree: " + (stat[-1] if stat else "no diff")) if code == 0 else \
-        f"FAILED to apply candidate {n}: {out[-400:]}"
+    return f"applied candidate {n} to main tree: " + (stat[-1] if stat else "no diff")
 
 
 def cmd_setup(k: int) -> None:
@@ -112,7 +164,11 @@ def cmd_setup(k: int) -> None:
     add = [f".w{i}/" for i in range(0, k + 1) if f".w{i}/" not in cur] + ([".g4a/"] if ".g4a/" not in cur else [])
     if add:
         excl.write_text(cur + ("" if cur.endswith("\n") or not cur else "\n") + "\n".join(add) + "\n")
+    if ANCHOR:
+        (PK / "active").write_text("solvers running")
     for i in range(0, k + 1):   # .w0 = pristine baseline used only by `eval` to validate repros/tests
+        if ANCHOR and i == 1:
+            continue
         if not (wt(i) / ".git").exists():
             code, out = sh(["git", "worktree", "add", "--detach", "-f", str(wt(i)), "HEAD"], cwd=ROOT, timeout=300)
             if code != 0:
@@ -120,13 +176,21 @@ def cmd_setup(k: int) -> None:
                 continue
         if (ROOT / ".g4a").is_dir():
             shutil.copytree(ROOT / ".g4a", wt(i) / ".g4a", dirs_exist_ok=True)
-    print(f"ready: {', '.join(f'.w{i}' for i, _ in worktrees() if i > 0)} | shared notes dir /tmp/pk")
+    print(f"ready: {', '.join(f'.w{i}' for i, p in worktrees() if i > 0 and p != ROOT)} | shared notes dir /tmp/pk")
 
 
 def cmd_claim(n: int) -> None:
     PK.mkdir(exist_ok=True)
-    if not source_only(cand_diff(wt(n))).strip():
+    d = source_only(cand_diff(wt(n)))
+    if not d.strip():
         print(f"candidate {n}: no source changes to claim")
+        return
+    files = sorted(set(re.findall(r"^\+\+\+ b/(\S+)", d, re.M)))
+    if not all(py_ok(wt(n) / f) for f in files if f.endswith(".py") and (wt(n) / f).exists()):
+        print(f"candidate {n} has a syntax error: fix it, then claim again")
+        return
+    if not semantic_change(n, files):   # only real code changes may become the main tree's fallback
+        print(f"candidate {n} changes no code (comments/whitespace only); it stays in .w{n} for the lead to compare")
         return
     try:
         os.mkdir(PK / "claimed")
@@ -138,12 +202,76 @@ def cmd_claim(n: int) -> None:
     print(apply_to_root(n))
 
 
-def run_repro(script: pathlib.Path, path: pathlib.Path) -> bool:
-    code, _ = sh([sys.executable, str(script)], cwd=path, env=env_for(path), timeout=30)
+def run_repro(script: pathlib.Path, path: pathlib.Path, timeout: float = 30) -> bool:
+    code, _ = sh([sys.executable, str(script)], cwd=path, env=env_for(path), timeout=timeout)
     return code == 0
 
 
+def changed_lines(diff: str) -> set:
+    """Whitespace-insensitive (file, sign, line) set of a diff's changed lines."""
+    out, cur = set(), ""
+    for ln in diff.splitlines():
+        if ln.startswith("+++ "):
+            cur = ln[6:] if ln.startswith("+++ b/") else ln[4:]
+        elif ln[:1] in "+-" and ln[:3] not in ("+++", "---"):
+            s = re.sub(r"\s+", "", ln[1:])
+            if s:
+                out.add((cur, ln[0], s))
+    return out
+
+
+def similarity(a: set, b: set) -> float:
+    """Jaccard overlap of two candidates' changed lines (1.0 = same change)."""
+    return len(a & b) / len(a | b) if (a or b) else 0.0
+
+
+def semantic_change(n: int, files: list) -> bool:
+    """False when every changed Python file parses to the same AST as the original (comment/whitespace-only edit)."""
+    import ast
+    base = wt(0)
+    if not (base / ".git").exists():
+        return True
+    for f in files:
+        a, b = base / f, wt(n) / f
+        if not f.endswith(".py") or not a.exists() or not b.exists():
+            return True
+        try:
+            if ast.dump(ast.parse(a.read_text(errors="replace"))) != ast.dump(ast.parse(b.read_text(errors="replace"))):
+                return True
+        except Exception:  # noqa: BLE001
+            return True
+    return False
+
+
+def related_tests(base: pathlib.Path, files: list, limit: int = 2) -> list:
+    """Top related existing test file per changed source file (toolkit rt.py heuristic), run in the pristine copy."""
+    srcs = [f for f in files if f.endswith(".py") and not is_testish(f)]
+    if not srcs or not (base / ".g4a" / "rt.py").exists():
+        return []
+    _, out = sh([sys.executable, str(base / ".g4a" / "rt.py"), *srcs[:4]], cwd=base, timeout=20)
+    picks, take = [], False
+    for ln in out.splitlines():
+        if ln.startswith("== tests for"):
+            take = True
+            continue
+        m = re.match(r"^\s+(\S+\.py)\s+\[([^\]]*)\]", ln)
+        nm = pathlib.PurePosixPath(m.group(1)).name if m else ""
+        if take and m and (nm.startswith("test_") or nm.endswith("_test.py")) and \
+                ("imports" in m.group(2) or "name" in m.group(2)):   # test modules only (not tests/data/ inputs)
+            if m.group(1) not in picks:
+                picks.append(m.group(1))
+            take = False   # top-1 per source file
+    return picks[:limit]
+
+
 def cmd_eval() -> None:
+    import collections
+    import time
+    t_start = time.time()
+    budget = float(os.environ.get("G4A_PK_EVAL_S", "80"))   # stay well inside the tool-call timeout
+
+    def left() -> float:
+        return budget - (time.time() - t_start)
     cands = {}
     for n, p in worktrees():
         if n == 0:
@@ -152,7 +280,9 @@ def cmd_eval() -> None:
         if d.strip():
             cands[n] = d
     if not cands:
-        print("no candidates with source changes; fix the issue yourself in the main tree")
+        print("NO FIX: neither the main tree nor any solver copy has a source change. Do NOT call submit_patch yet: "
+              "fix the issue yourself now in the main tree (find the code with `git grep -n NAME -- '*.py'`, read it, "
+              "change it with edit_file), then call submit_patch.")
         return
     repros = {n: PK / f"repro_{n}.py" for n in range(1, 10) if (PK / f"repro_{n}.py").exists()}
     tests = {}
@@ -160,32 +290,42 @@ def cmd_eval() -> None:
         f = PK / f"tests_{n}.txt"
         if f.exists():
             tests[n] = [t for t in f.read_text().split() if t.strip()][:3]
-    norm = {n: re.sub(r"\s+", "", "".join(ln for ln in d.splitlines() if ln[:1] in "+-" and ln[:3] not in ("+++", "---")))
-            for n, d in cands.items()}
+    lines = {n: changed_lines(d) for n, d in cands.items()}
     base = wt(0) if (wt(0) / ".git").exists() else None
     if base is not None:   # a repro only counts if it FAILS on the original code
-        invalid = [m for m, sc in repros.items() if run_repro(sc, base)]
+        invalid = [m for m, sc in repros.items() if run_repro(sc, base, timeout=max(3.0, min(20.0, left() - 50)))]
         for m in invalid:
             repros.pop(m)
     else:
         invalid = []
-    test_targets = sorted({t for ts in tests.values() for t in ts})
-    base_red = []
+    # at most 3 test targets (the ones most solvers chose), so the whole eval fits its time budget
+    votes = collections.Counter(t for ts in tests.values() for t in dict.fromkeys(ts))
+    test_targets = [t for t, _ in votes.most_common(3)]
+    auto = []
+    if base is not None and len(test_targets) < 2:   # no reliance on solvers: the related tests of the changed files
+        changed = sorted({f for d in cands.values() for f in re.findall(r"^\+\+\+ b/(\S+)", d, re.M)})
+        auto = [x for x in related_tests(base, changed) if x not in test_targets]
+        test_targets += auto[: 2 - len(test_targets)]
+    base_red, skipped = [], []
     if base is not None and test_targets:   # keep only targets that pass on the original code (regression guard)
         keep = []
         for t in test_targets:
+            if left() < 35:
+                skipped.append(t)
+                continue
             code, _ = sh([sys.executable, "-m", "pytest", t, "-q", "-x", "-p", "no:cacheprovider"], cwd=base,
-                         env=env_for(base), timeout=90)
+                         env=env_for(base), timeout=min(45.0, left() - 30))
             (keep if code == 0 else base_red).append(t)
         test_targets = keep
     global TEST_RESULTS
     TEST_RESULTS = {}
-    if test_targets:   # run every candidate's worktree against the union of solver-chosen tests, in parallel
+    if test_targets and left() > 20:   # run every candidate's worktree against the chosen tests, in parallel
         from concurrent.futures import ThreadPoolExecutor
+        t_lim = min(45.0, left() - 15)
 
         def _t(n):
             code, _ = sh([sys.executable, "-m", "pytest", *test_targets, "-q", "-x", "-p", "no:cacheprovider"],
-                         cwd=wt(n), env=env_for(wt(n)), timeout=90)
+                         cwd=wt(n), env=env_for(wt(n)), timeout=t_lim)
             return n, (code == 0 if code != 124 else None)
         with ThreadPoolExecutor(max_workers=len(cands)) as ex:
             TEST_RESULTS = dict(ex.map(_t, list(cands)))
@@ -194,23 +334,28 @@ def cmd_eval() -> None:
         files = sorted(set(re.findall(r"^\+\+\+ b/(\S+)", d, re.M)))
         added = sum(1 for ln in d.splitlines() if ln.startswith("+") and not ln.startswith("+++"))
         removed = sum(1 for ln in d.splitlines() if ln.startswith("-") and not ln.startswith("---"))
-        syntax_ok = all(sh([sys.executable, "-m", "py_compile", str(wt(n) / f)])[0] == 0 for f in files if f.endswith(".py")
-                        and (wt(n) / f).exists())
-        repro_pass = {m: run_repro(s, wt(n)) for m, s in repros.items()}
+        syntax_ok = all(py_ok(wt(n) / f) for f in files if f.endswith(".py") and (wt(n) / f).exists())
+        repro_pass = {m: run_repro(s, wt(n), timeout=max(2.0, min(15.0, left() / max(1, len(repros) * len(cands)))))
+                      for m, s in repros.items()}
         tpass = TEST_RESULTS.get(n)
-        agree = sum(1 for m in cands if m != n and norm[m] == norm[n])
+        # consensus: how much of this change the other candidates also made (independent attempts that agree are
+        # more often right; exact duplicates count 1.0 each)
+        agree = round(sum(similarity(lines[n], lines[m]) for m in cands if m != n), 2)
         summ = (PK / f"summary_{n}.txt").read_text().strip()[:200] if (PK / f"summary_{n}.txt").exists() else ""
+        semantic = semantic_change(n, files)
         score = (3 * sum(repro_pass.values()) + (4 if tpass else 0) + 2 * agree + (2 if syntax_ok else -10)
-                 - 0.01 * (added + removed))
-        rows.append(dict(n=n, files=files, size=f"+{added}/-{removed}", syntax_ok=syntax_ok,
+                 + (0 if semantic else -6) - 0.01 * (added + removed)
+                 + (ANCHOR_BONUS if (ANCHOR and n == 1) else 0))   # the anchor is replaced only on evidence
+        rows.append(dict(n=n, files=files, size=f"+{added}/-{removed}", syntax_ok=syntax_ok, code_change=semantic,
                          repro={f"r{m}": int(v) for m, v in repro_pass.items()}, tests=tpass, agree=agree,
                          score=round(score, 2), summary=summ))
     rows.sort(key=lambda r: -r["score"])
-    claimed = (PK / "claimed_by").read_text().strip() if (PK / "claimed_by").exists() else "none"
-    print(f"main tree holds candidate: {claimed} | valid repros (fail on original code): {sorted(repros) or 'none'}"
+    claimed = "1" if ANCHOR else ((PK / "claimed_by").read_text().strip() if (PK / "claimed_by").exists() else "none")
+    print(f"main tree holds candidate: {claimed}{' (anchor)' if ANCHOR else ''} | valid repros (fail on original code): {sorted(repros) or 'none'}"
           f"{f' | ignored repros that already pass on original: {invalid}' if invalid else ''} | "
-          f"regression tests (green on original): {test_targets or 'none'}"
-          f"{f' | ignored targets already failing on original: {base_red}' if base_red else ''}")
+          f"regression tests (green on original): {test_targets or 'none'}{' (auto: ' + ', '.join(auto) + ')' if auto else ''}"
+          f"{f' | ignored targets already failing on original: {base_red}' if base_red else ''}"
+          f"{f' | skipped (time): {skipped}' if skipped else ''} | eval {time.time() - t_start:.0f}s")
     for r in rows:
         print(json.dumps(r))
     print(f"RECOMMENDED: candidate {rows[0]['n']} (run: python3 .g4a/pk.py apply {rows[0]['n']}"
@@ -223,6 +368,11 @@ def main() -> None:
         print(__doc__)
         return
     c = sys.argv[1]
+    if c in ("eval", "apply"):   # the lead's phase: solvers are done, main-tree edits are allowed again
+        try:
+            (PK / "active").unlink()
+        except OSError:
+            pass
     if c == "setup":
         cmd_setup(int(sys.argv[2]) if len(sys.argv) > 2 else 3)
     elif c == "claim":
@@ -236,7 +386,7 @@ def main() -> None:
             if not n:
                 cmd_eval()
                 n = (PK / "recommended").read_text().strip() if (PK / "recommended").exists() else ""
-        print(apply_to_root(int(n)) if n else "nothing to apply")
+        print(apply_to_root(int(n)) if n else "nothing to apply (see NO FIX above)")
     elif c == "show":
         d = source_only(cand_diff(wt(int(sys.argv[2]))))
         lines = d.splitlines()
