@@ -58,8 +58,14 @@ def install_harness() -> pathlib.Path:
             pass
     tmp = pathlib.Path("/tmp/wheelhouse")
     tmp.mkdir(exist_ok=True)
+    gpu_only = re.compile(r"^(torch|torchvision|torchaudio|vllm|nvidia|triton|xformers|flashinfer|cupy|cuda|bitsandbytes|"
+                          r"xgrammar|llguidance|compressed_tensors|outlines|lm_format_enforcer|mistral_common|ray|"
+                          r"opencv|cutlass|deep_gemm|flash_attn)", re.I)
+    harness_only = os.environ.get("G4A_HARNESS_ONLY") == "1"
     for w in wheelhouse.glob("*.whl"):
         if "cutlass" in w.name.lower():
+            continue
+        if harness_only and gpu_only.match(w.name):
             continue
         name = w.name.replace("cu128", "+cu128") if ("cu128" in w.name and "+" not in w.name) else w.name
         if not (tmp / name).exists():
@@ -90,6 +96,8 @@ ASYNC_TESTS = {"fastapi_15745", "fastapi_15763", "fastapi_15785"}
 NO_CERT_TIME = {"requests_6757"}
 SHIMS = pathlib.Path("/kaggle/working/shims")
 CURRENT_TASK: contextvars.ContextVar[str | None] = contextvars.ContextVar("current_task", default=None)
+CURRENT_SOURCE: contextvars.ContextVar[str] = contextvars.ContextVar("current_source", default="dev")
+OOD: dict = {}   # 'run': OodRun, 'install': patched installer
 _LOCK = threading.Lock()
 PYTHONS: dict = {}
 IMAGE_FOLDERS: dict = {}
@@ -110,7 +118,7 @@ def wheel_fits(wheel: pathlib.Path, tag: str) -> bool:
 
 def init_sandbox_support() -> None:
     global COMP, EXTRA, PYDS
-    COMP = pathlib.Path(glob.glob("/kaggle/input/**/tasks.jsonl", recursive=True)[0]).parent
+    COMP = pathlib.Path(glob.glob("/kaggle/input/**/HARNESS_README.md", recursive=True)[0]).parent   # competition data
     EXTRA = pathlib.Path(glob.glob("/kaggle/input/**/inline_snapshot-*.whl", recursive=True)[0]).parent
     PYDS = pathlib.Path(glob.glob("/kaggle/input/**/cpython-3.13-linux.tgz.bin", recursive=True)[0]).parent
     from packaging.version import Version
@@ -228,6 +236,11 @@ def snapshot_versions(workspace: str, repo: str, tag: str, chosen: dict) -> dict
 
 def setup_sandbox(docker, sandbox_id, repo="", **kwargs) -> None:
     """Replaces swegemma's install_test_dependencies (a no-op in notebooks) for agent and grading sandboxes."""
+    if CURRENT_SOURCE.get() == "ood45":
+        return OOD["install"](docker, sandbox_id, repo, fast_path=kwargs.get("fast_path", True),
+                              config=kwargs.get("config"))
+    if CURRENT_SOURCE.get() == "fresh":
+        return setup_fresh(docker, sandbox_id, repo)
     task = CURRENT_TASK.get()
     tag = TASK_PYTHON.get(task, "cp313")
     site = pathlib.Path(docker.exec(sandbox_id, 'python -c "import site; print(site.getsitepackages()[0])"').stdout.strip())
@@ -258,7 +271,7 @@ def setup_sandbox(docker, sandbox_id, repo="", **kwargs) -> None:
 
 
 # ------------------------------------------------------------------ bundles, server, evaluation
-def materialize_bundles(bundles: dict) -> dict:
+def materialize_bundles(bundles: dict, adapter_inputs: list | None = None) -> dict:
     out = {}
     for name, files in bundles.items():
         folder = OUT / "bundles" / name
@@ -268,6 +281,15 @@ def materialize_bundles(bundles: dict) -> dict:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(base64.b64decode(b64))
         out[name] = folder
+    for ai in adapter_inputs or []:   # adapters produced by a training kernel attached as kernel_sources
+        hits = [pathlib.Path(h).parent for h in glob.glob(f"/kaggle/input/**/adapters/{ai['src']}/adapter_model.safetensors",
+                                                         recursive=True)]
+        assert hits, f"adapter {ai['src']} not found in attached inputs"
+        dst = out[ai["bundle"]] / "adapters" / ai["name"]
+        dst.mkdir(parents=True, exist_ok=True)
+        for f in ("adapter_config.json", "adapter_model.safetensors"):
+            shutil.copy(hits[0] / f, dst / f)
+        log(f"adapter {ai['src']} -> {ai['bundle']}/adapters/{ai['name']}")
     return out
 
 
@@ -302,11 +324,68 @@ def start_server(model_name: str, bundle_dirs: list[pathlib.Path]):
     return server, registry, manifest
 
 
+MOCK_SOURCE = ""   # filled by the kernel generator in mock mode (tools/mock_llm.py)
+
+
+def start_mock(model_name: str, policy: str, script=None):
+    """CPU-only validation: an embedded scripted OpenAI-compatible model instead of vLLM (e.g. policy 'gold').
+    Restored from the g4a-goldcheck-fresh kernel (it had been dropped from the runner while run_all still calls it)."""
+    from adk_submission import ModelRegistry
+    from google.adk.models.lite_llm import LiteLlm
+    mod_path = OUT / "mock_llm.py"
+    mod_path.write_text(MOCK_SOURCE)
+    sys.path.insert(0, str(OUT))
+    import mock_llm
+    tasks_files = [str(COMP / "tasks.jsonl")] + ([str(OOD["run"].ood_dir / "tasks.jsonl")] if "run" in OOD else []) + \
+        ([str(FRESH["tasks"])] if FRESH else [])
+    merged = OUT / "mock_tasks.jsonl"
+    with open(merged, "w") as f:
+        for tf in tasks_files:
+            for line in open(tf):
+                f.write(line if line.endswith("\n") else line + "\n")
+    if "run" in OOD:   # the agent sees the rewritten statement (g1); make the mock able to match it
+        with open(merged, "a") as f:
+            for iid, pair in OOD["run"].tasks.items():
+                f.write(json.dumps({"instance_id": iid, "problem_statement": pair["g1"].problem_statement,
+                                    "patch": OOD["run"].meta[iid]["patch"]}) + "\n")
+    script_path = None
+    if script is not None:   # role scripts (policy 'roles') for multi-agent bundles, e.g. P-K lead/solvers
+        script_path = OUT / "mock_script.json"
+        script_path.write_text(json.dumps(script))
+    mock_llm.serve(8011, policy=policy, tasks=str(merged), script=str(script_path) if script_path else None)
+    reg = ModelRegistry()
+    reg.register(model_name, LiteLlm(model="openai/mock", api_base="http://127.0.0.1:8011/v1", api_key="EMPTY"))
+
+    class _Stub:
+        def stop(self):
+            pass
+    log(f"mock model ({policy}) serving")
+    return _Stub(), reg, None
+
+
+def start_external(model_name: str, url: str, served: str):
+    """Use an already running OpenAI-compatible server (e.g. vLLM on TPU): registry only, no watchdog."""
+    from adk_submission import ModelRegistry
+    from adk_submission.resolvers.generation import install_litellm_reasoning_patch
+    from google.adk.models.lite_llm import LiteLlm
+    install_litellm_reasoning_patch()
+    reg = ModelRegistry()
+    reg.register(model_name, LiteLlm(model=f"openai/{served}", api_base=url, api_key="EMPTY"))
+    log(f"external server {url} serving {served} as {model_name}")
+
+    class _External:
+        def stop(self) -> None:
+            pass
+    return _External(), reg, None
+
+
 # ------------------------------------------------------------------ vLLM freeze watchdog
 # vLLM 0.19.1 + Gemma 4 31B can wedge (scheduler stops admitting requests; vllm#39914, fixed upstream by #40946 in
 # 0.22.x): every request then hangs until the agent's session timeout. The watchdog probes the server, records the
 # freeze window, restarts the server, and the runner re-runs the tasks that overlapped a freeze.
 HANGS: list = []          # [{"start": s, "detected": s, "restarted": s}] seconds since T0
+SERVER_READY = threading.Event()
+SERVER_READY.set()
 _STATS_RE = re.compile(r"Running: (\d+) reqs, Waiting: (\d+) reqs, GPU KV cache usage: ([\d.]+)%")
 
 
@@ -404,7 +483,9 @@ class Watchdog(threading.Thread):
             log(f"WATCHDOG: probe failed ({bad}/{self.fails});", _last_stats(self.server.log_path))
             if bad >= self.fails and not self.stop_evt.is_set():
                 h = {"start": round(last_ok, 1), "detected": round(time.time() - T0, 1)}
+                SERVER_READY.clear()
                 self.restart()
+                SERVER_READY.set()
                 h["restarted"] = round(time.time() - T0, 1)
                 HANGS.append(h)
                 (OUT / "hangs.json").write_text(json.dumps(HANGS, indent=1))
@@ -415,22 +496,129 @@ def hang_overlap(start_s: float, end_s: float) -> bool:
     return any(start_s < h["restarted"] and end_s > h["start"] for h in HANGS)
 
 
-def load_task_set(spec: dict) -> list:
-    from swegemma.models import load_tasks
-    tasks = {t.instance_id: t for t in load_tasks(COMP / "tasks.jsonl")}
+FRESH: dict = {}
+
+
+def init_fresh() -> None:
+    hits = glob.glob("/kaggle/input/**/locks", recursive=True)
+    root = next((pathlib.Path(h).parent for h in hits if (pathlib.Path(h).parent / "splits.json").exists()), None)
+    assert root is not None, "FreshSWE dataset not attached"
+    FRESH.update(root=root, wheelhouse=root / "wheelhouse", locks=root / "locks", snapshots=root / "snapshots",
+                 tasks=root / "tasks.jsonl", splits=json.loads((root / "splits.json").read_text()))
+    log(f"FreshSWE ready at {root}")
+
+
+def setup_fresh(docker, sandbox_id, repo="") -> None:
+    """FreshSWE environment in the subprocess sandbox: clean CPython 3.13 venv (with pip), the task's pinned lock
+    installed offline from the FreshSWE wheelhouse, editable install, competition shims. Mirrors FreshSWE setup.py."""
+    site = pathlib.Path(docker.exec(sandbox_id, 'python -c "import site; print(site.getsitepackages()[0])"').stdout.strip())
+    venv = site.parents[2]
+    marker = venv / ".g4a_fresh_ready"
+    if marker.exists():
+        return
+    py = python_exe("cp313")
+    subprocess.run([str(py), "-m", "venv", "--clear", str(venv)], check=True)
+    vpy = venv / "bin" / "python3"
+    site = next(venv.glob("lib/python3*/site-packages"))
+    workspace = docker.exec(sandbox_id, "pwd").stdout.strip()
+    sha = None
+    out = subprocess.run(["git", "-C", workspace, "log", "--format=%s"], capture_output=True, text=True).stdout
+    for line in out.splitlines()[::-1]:
+        if line.startswith("base ") and len(line.split()[1]) == 40:
+            sha = line.split()[1]
+    pipx = [str(vpy), "-m", "pip", "install", "-q", "--no-index", f"--find-links={FRESH['wheelhouse']}"]
+    env = dict(os.environ, SETUPTOOLS_SCM_PRETEND_VERSION="99.0.0", PIP_NO_INDEX="1",
+               PIP_FIND_LINKS=str(FRESH["wheelhouse"]))
+    lock = FRESH["locks"] / f"{sha}.txt" if sha else None
+    if lock and lock.exists():
+        r = subprocess.run(pipx + ["--no-build-isolation", "-r", str(lock)], capture_output=True, text=True, env=env)
+        if r.returncode != 0:
+            for req in lock.read_text().splitlines():
+                if req.strip():
+                    subprocess.run(pipx + ["--no-deps", req], capture_output=True, env=env)
+    base_tools = ["pytest", "pytest-timeout==2.1.0", "setuptools", "wheel", "hatchling", "flit-core", "poetry-core",
+                  "pdm-backend", "editables", "hatch-vcs", "setuptools-scm"]
+    subprocess.run(pipx + base_tools, capture_output=True, env=env)
+    ok = False
+    for extra in ([], ["--no-build-isolation"]):
+        r = subprocess.run(pipx + ["--no-deps"] + extra + ["-e", workspace], capture_output=True, text=True, env=env)
+        if r.returncode == 0:
+            ok = True
+            break
+    for shim in ("imp.py", "telnetlib.py"):
+        if (COMP / "docker" / shim).exists():
+            shutil.copy(COMP / "docker" / shim, site / shim)
+    (site / "zz_workspace_paths.pth").write_text("\n".join([workspace] + [str(p) for p in sorted(pathlib.Path(workspace).iterdir())
+                                                                        if p.is_dir() and not p.name.startswith(".")]) + "\n")
+    marker.write_text("ok" if ok else "editable-failed")
+
+
+def init_ood45() -> None:
+    hits = glob.glob("/kaggle/input/**/ood45_harness.py", recursive=True)
+    assert hits, "OOD-45 dataset not attached"
+    tools = pathlib.Path(hits[0]).parent
+    sys.path.insert(0, str(tools))
+    import ood45_harness as ood
+    run = ood.setup(tools.parent)
+    from swegemma.harness import container_setup as cs
+    OOD["run"], OOD["install"] = run, cs.install_test_dependencies
+    log(f"OOD-45 ready: {len(run.tasks)} tasks, wheel set {run.wheel_set}")
+
+
+EXCLUDE = {"rich_3930", "urllib3_5279", "filesystem_spec_2182"}   # gold patch fails in our sandboxes
+
+
+def _pick(ids: list, spec: dict, repo_of=None) -> list:
+    """Seeded selection that is stable across runs; known-broken tasks are dropped AFTER picking (keeps pairing)."""
     if spec.get("ids"):
-        return [tasks[i] for i in spec["ids"] if i in tasks]
-    import csv
-    gold = list(csv.DictReader(open(EXTRA / "gold_patch_check.csv")))
-    gradable = sorted(r["instance_id"] for r in gold if r.get("gold_passes_scorer_like", "").lower() == "true")
-    rng = random.Random(spec.get("seed", 0))
-    ids = gradable[:]
-    rng.shuffle(ids)
-    n = spec.get("n", len(ids))
-    return [tasks[i] for i in ids[:n] if i in tasks]
+        return [i for i in spec["ids"] if i in set(ids)]
+    ids = sorted(ids)
+    random.Random(spec.get("seed", 0)).shuffle(ids)
+    cap = spec.get("max_per_repo")
+    if cap and repo_of is not None:   # skewed sets (FreshSWE: 30/167 pydantic-settings): at most `cap` tasks per repo
+        seen: dict = {}
+        kept = []
+        for i in ids:
+            r = repo_of(i)
+            if seen.get(r, 0) < cap:
+                seen[r] = seen.get(r, 0) + 1
+                kept.append(i)
+        ids = kept
+    return [i for i in ids[: spec.get("n", len(ids))] if i not in EXCLUDE]
 
 
-def make_evaluator(name: str, folder: pathlib.Path, registry, manifest, cfg: dict):
+def load_task_set(spec: dict) -> list:
+    """Returns [(source, Task)]. spec: {"sets": [{"source": "dev"|"ood45", "n"|"ids", "seed"}]} or one set."""
+    sets = spec.get("sets") or [spec]
+    out = []
+    for st in sets:
+        src = st.get("source", "dev")
+        if src == "dev":
+            from swegemma.models import load_tasks
+            import csv
+            tasks = {t.instance_id: t for t in load_tasks(COMP / "tasks.jsonl")}
+            gold = list(csv.DictReader(open(EXTRA / "gold_patch_check.csv")))
+            gradable = [r["instance_id"] for r in gold if r.get("gold_passes_scorer_like", "").lower() == "true"]
+            out += [("dev", tasks[i]) for i in _pick(gradable, st) if i in tasks]
+        elif src == "fresh":
+            if not FRESH:
+                init_fresh()
+            from swegemma.models import load_tasks
+            tasks = {t.instance_id: t for t in load_tasks(FRESH["tasks"])}
+            pool = FRESH["splits"].get(st.get("split", "issue")) if isinstance(FRESH["splits"].get(st.get("split", "issue")), list) \
+                else list(tasks)
+            out += [("fresh", tasks[i]) for i in _pick([i for i in pool if i in tasks], st, lambda i: getattr(tasks[i], "repo", None) or i.rsplit("_", 1)[0])]
+        elif src == "ood45":
+            if "run" not in OOD:
+                init_ood45()
+            run = OOD["run"]
+            out += [("ood45", run.tasks[i]["g1"]) for i in _pick(list(run.tasks), st, lambda i: getattr(run.tasks[i]["g1"], "repo", None) or i.rsplit("_", 1)[0])]
+        else:
+            raise ValueError(f"unknown task source {src}")
+    return out
+
+
+def make_evaluator(name: str, folder: pathlib.Path, registry, manifest, cfg: dict, source: str = "dev", repo: str = ""):
     import yaml
     from google.adk.agents.context_cache_config import ContextCacheConfig
     from google.adk.apps._configs import EventsCompactionConfig
@@ -443,8 +631,15 @@ def make_evaluator(name: str, folder: pathlib.Path, registry, manifest, cfg: dic
     scale = float(cfg.get("time_scale", 1.0))
     minutes = float(ev.get("max_time_minutes", 60.0))
     turns = ev.get("max_turns", ev.get("max_llm_calls"))
+    if source == "ood45":
+        run = OOD["run"]
+        snaps, wheels_dir, tasks_path = run.snapshots, run.wheels_for(repo), run.ood_dir / "tasks.jsonl"
+    elif source == "fresh":
+        snaps, wheels_dir, tasks_path = FRESH["snapshots"], COMP / "wheels", FRESH["tasks"]
+    else:
+        snaps, wheels_dir, tasks_path = COMP / "snapshots", COMP / "wheels", COMP / "tasks.jsonl"
     config = EvalConfig(
-        tasks_path=COMP / "tasks.jsonl", snapshots_dir=COMP / "snapshots", results_dir=OUT / "eval" / name,
+        tasks_path=tasks_path, snapshots_dir=snaps, results_dir=OUT / "eval" / name,
         submission_dir=folder, models=registry, sandbox="subprocess",
         timeout_seconds=int(ev.get("timeout_seconds", 300)), verification_timeout_seconds=300,
         max_time_minutes=minutes * scale, max_tool_calls=int(ev.get("max_tool_calls", 100)),
@@ -453,11 +648,12 @@ def make_evaluator(name: str, folder: pathlib.Path, registry, manifest, cfg: dic
         context_cache_config=ContextCacheConfig(min_tokens=2048, ttl_seconds=1800, cache_intervals=10),
         events_compaction_config=EventsCompactionConfig(compaction_interval=15, overlap_size=2, token_threshold=14336,
                                                         event_retention_size=5),
-        graph_dir=str(COMP / "graphs"), embeddings_dir=str(COMP / "embeddings"), wheels_dir=COMP / "wheels",
+        graph_dir=str(COMP / "graphs"), embeddings_dir=str(COMP / "embeddings"), wheels_dir=wheels_dir,
         display_mode="quiet")
     evaluator = Evaluator(config)
-    evaluator.sandbox = evaluator.docker = SubprocessManager(timeout_seconds=int(ev.get("timeout_seconds", 300)),
-                                                             system_site_packages=False)
+    if source in ("dev", "fresh"):   # clean venvs (no Kaggle packages); OOD-45 keeps the harness default it was validated with
+        evaluator.sandbox = evaluator.docker = SubprocessManager(timeout_seconds=int(ev.get("timeout_seconds", 300)),
+                                                                 system_site_packages=False)
     return evaluator, minutes
 
 
@@ -476,34 +672,77 @@ def patch_prompt_minutes(true_minutes_by_scaled: dict) -> None:
     ar.build_agent_prompt = wrapped
 
 
+def scale_coach(bundles: dict, scale: float) -> None:
+    """The time cap is scaled for concurrency/hardware speed; scale the toolkit coach's wall-clock threshold the same way
+    so the "no edit yet" nudge fires at the same point of the token budget as on the scorer."""
+    if abs(scale - 1.0) < 1e-6:
+        return
+    for name, folder in bundles.items():
+        for f in pathlib.Path(folder).rglob("coach_cfg.json"):
+            c = json.loads(f.read_text())
+            if "no_edit_s" in c:
+                c["no_edit_s"] = round(c["no_edit_s"] * scale)
+                f.write_text(json.dumps(c))
+                log(f"{name}: coach no_edit_s scaled x{scale:.2f} -> {c['no_edit_s']}s")
+
+
 async def run_all(cfg: dict, bundles: dict) -> None:
     import swegemma.harness.agent_runner as agent_runner
     import swegemma.harness.verification as verification
     agent_runner.install_test_dependencies = setup_sandbox
     verification.install_test_dependencies = setup_sandbox
-    server, registry, manifest = start_server(cfg["model"], list(bundles.values()))
+    scale_coach(bundles, float(cfg.get("time_scale", 1.0)))
+    if cfg.get("mock"):
+        for st in (cfg.get("tasks", {}).get("sets") or [cfg.get("tasks", {})]):
+            if st.get("source") == "ood45" and "run" not in OOD:
+                init_ood45()
+            if st.get("source") == "fresh" and not FRESH:
+                init_fresh()
+        server, registry, manifest = start_mock(cfg["model"], cfg["mock"], cfg.get("mock_script"))
+    elif cfg.get("external_server"):
+        ext = cfg["external_server"]
+        server, registry, manifest = start_external(cfg["model"], ext["url"], ext["served"])
+    else:
+        server, registry, manifest = start_server(cfg["model"], list(bundles.values()))
+    dog = None
+    if not cfg.get("mock") and hasattr(server, "config") and hasattr(server, "log_path"):
+        dog = Watchdog(server)
+        dog.start()
+    # (task sets are loaded after the server so the OOD-45 harness patch is applied before any sandbox exists)
     tasks = load_task_set(cfg.get("tasks", {}))
-    log(f"{len(tasks)} tasks:", [t.instance_id for t in tasks])
-    evaluators = {}
-    minutes_map = {}
-    for name, folder in bundles.items():
-        evaluators[name], true_min = make_evaluator(name, folder, registry, manifest, cfg)
-        minutes_map[evaluators[name].config.budget.time_minutes] = true_min
+    log(f"{len(tasks)} tasks:", [f"{src}:{t.instance_id}" for src, t in tasks])
+    evaluators: dict = {}
+    minutes_map: dict = {}
+
+    def get_eval(bname: str, src: str, repo: str):
+        key = (bname, src, repo if src == "ood45" else "")
+        if key not in evaluators:
+            evaluators[key], true_min = make_evaluator(bname, bundles[bname], registry, manifest, cfg, src, repo)
+            minutes_map[evaluators[key].config.budget.time_minutes] = true_min
+        return evaluators[key]
+
+    for b in bundles:   # build dev/ood evaluators up front so the prompt patch knows every scaled budget
+        for src, t in tasks:
+            get_eval(b, src, t.repo)
     patch_prompt_minutes(minutes_map)
     sem = asyncio.Semaphore(int(cfg.get("concurrency", 1)))
     res_path = OUT / "results.jsonl"
-    order = [(b, t) for t in tasks for b in bundles] if cfg.get("interleave", True) else \
-        [(b, t) for b in bundles for t in tasks]
+    order = [(b, st) for st in tasks for b in bundles] if cfg.get("interleave", True) else \
+        [(b, st) for b in bundles for st in tasks]
     deadline = T0 + float(cfg.get("max_hours", 11.0)) * 3600
 
-    async def one(bname: str, task) -> None:
+    async def one(bname: str, st, rerun: bool = False) -> None:
+        src, task = st
         async with sem:
+            while not SERVER_READY.is_set():   # vLLM is being restarted by the watchdog
+                await asyncio.sleep(5)
             if time.time() > deadline:
                 return
             CURRENT_TASK.set(task.instance_id)
+            CURRENT_SOURCE.set(src)
             t = time.time()
             try:
-                r = await evaluators[bname].evaluate_task(task=task)
+                r = await get_eval(bname, src, task.repo).evaluate_task(task=task)
                 row = {k: getattr(r, k, None) for k in ("instance_id", "repo", "resolved", "test_exit_code",
                                                          "duration_seconds", "error", "total_llm_calls", "tool_calls")}
                 row["patch_chars"] = len(r.agent_patch or "")
@@ -514,25 +753,42 @@ async def run_all(cfg: dict, bundles: dict) -> None:
             except Exception:  # noqa: BLE001
                 row = {"instance_id": task.instance_id, "repo": task.repo, "resolved": False,
                        "error": "RUNNER: " + traceback.format_exc()[-1500:]}
-            row.update(bundle=bname, wall_s=round(time.time() - t, 1), finished_at_s=round(time.time() - T0, 1))
+            row.update(bundle=bname, source=src, wall_s=round(time.time() - t, 1), finished_at_s=round(time.time() - T0, 1),
+                       started_at_s=round(t - T0, 1), rerun=rerun)
             with _LOCK:
                 with open(res_path, "a") as f:
                     f.write(json.dumps(row, default=str) + "\n")
-            log(f"{bname:22s} {task.instance_id:18s} resolved={row.get('resolved')} wall={row['wall_s']}s "
+            log(f"{bname:22s} {src}:{task.instance_id:18s} resolved={row.get('resolved')} wall={row['wall_s']}s "
                 f"calls={row.get('tool_calls')} err={str(row.get('error'))[:80]}")
 
     await asyncio.gather(*[one(b, t) for b, t in order])
+    if HANGS:   # re-run (once) every task whose agent phase overlapped a vLLM freeze
+        done = [json.loads(x) for x in open(res_path)] if res_path.exists() else []
+        hit = {(r["bundle"], r["instance_id"]) for r in done
+               if hang_overlap(r.get("started_at_s", 0), r.get("finished_at_s", 0))}
+        redo = [(b, st) for b, st in order if (b, st[1].instance_id) in hit]
+        log(f"re-running {len(redo)} task runs that overlapped {len(HANGS)} vLLM freeze(s)")
+        await asyncio.gather(*[one(b, t, rerun=True) for b, t in redo])
+    if dog is not None:
+        dog.stop_evt.set()
     try:
+        server.log_path = ""   # keep the server log in the output
         server.stop()
     except Exception:  # noqa: BLE001
         pass
 
 
 def summarize() -> None:
-    rows = [json.loads(x) for x in open(OUT / "results.jsonl")] if (OUT / "results.jsonl").exists() else []
+    raw = [json.loads(x) for x in open(OUT / "results.jsonl")] if (OUT / "results.jsonl").exists() else []
+    last = {}
+    for r in raw:   # a re-run replaces the freeze-affected row
+        last[(r["bundle"], r["instance_id"])] = r
+    rows = list(last.values())
     summ = {}
     for r in rows:
-        s = summ.setdefault(r["bundle"], {"n": 0, "resolved": 0, "wall": 0.0})
+        r["infra_hang"] = hang_overlap(r.get("started_at_s", 0), r.get("finished_at_s", 0))
+        s = summ.setdefault(r["bundle"], {"n": 0, "resolved": 0, "wall": 0.0, "infra_hang": 0})
+        s["infra_hang"] += int(r["infra_hang"])
         s["n"] += 1
         s["resolved"] += int(bool(r.get("resolved")))
         s["wall"] += float(r.get("wall_s") or 0)
@@ -545,7 +801,7 @@ def summarize() -> None:
 def main(run_config: dict, bundles_b64: dict) -> None:
     install_harness()
     init_sandbox_support()
-    bundles = materialize_bundles(bundles_b64)
+    bundles = materialize_bundles(bundles_b64, run_config.get("adapter_inputs"))
     (OUT / "run_config.json").write_text(json.dumps(run_config, indent=1))
     try:
         asyncio.run(run_all(run_config, bundles))
@@ -557,4 +813,19 @@ def main(run_config: dict, bundles_b64: dict) -> None:
             d = OUT / "traces" / b
             d.mkdir(parents=True, exist_ok=True)
             shutil.copy(tr, d / pathlib.Path(tr).name)
+        try:   # keep the output small: compress logs, drop build artifacts
+            import tarfile as _tf
+            with _tf.open(OUT / "logs.tgz", "w:gz") as tf:
+                for lg in glob.glob(str(OUT / "eval" / "*" / "logs" / "*.log")):
+                    tf.add(lg, arcname="/".join(pathlib.Path(lg).parts[-3:]))
+                for lg in glob.glob(str(OUT / "vllm_logs" / "*.log")):
+                    tf.add(lg, arcname="vllm_logs/" + pathlib.Path(lg).name)
+            shutil.rmtree(OUT / "vllm_logs", ignore_errors=True)
+            for pat in ("image_*", "py*", "shims", "eval", "bundles", "lora_*", "mock_tasks.jsonl"):
+                for pth in glob.glob(str(OUT / pat)):
+                    if pathlib.Path(pth).name in ("results.jsonl",):
+                        continue
+                    shutil.rmtree(pth, ignore_errors=True) if os.path.isdir(pth) else os.unlink(pth)
+        except Exception as e:  # noqa: BLE001
+            log("cleanup error", e)
         log("done")

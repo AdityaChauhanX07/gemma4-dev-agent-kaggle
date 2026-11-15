@@ -80,13 +80,27 @@ def clip(s: str, n: int = 200) -> str:
     return s if len(s) <= n else s[: n - 3] + "..."
 
 
+def coach_cfg() -> dict:
+    try:
+        import json
+        p = pathlib.Path(__file__).resolve().parent / "coach_cfg.json"
+        return json.loads(p.read_text()) if p.exists() else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def solver_id():
+    here = pathlib.Path.cwd().resolve()
+    return next((p.name[2:] for p in (here, *here.parents) if p.name.startswith(".w") and p.name[2:].isdigit()), None)
+
+
 def claim_banner() -> None:
-    """Inside a solver worktree, tell the solver when another solver already landed a verified fix."""
+    """Inside a solver worktree, tell the solver when another solver already landed a verified fix
+    (unless the bundle turned this early stop off: claim_stop=false keeps every attempt running for selection)."""
     coach()
     try:
-        here = pathlib.Path.cwd().resolve()
-        me = next((p.name[2:] for p in (here, *here.parents) if p.name.startswith(".w") and p.name[2:].isdigit()), None)
-        if me is None:
+        me = solver_id()
+        if me is None or not coach_cfg().get("claim_stop", True):
             return
         pk = pathlib.Path(os.environ.get("TMPDIR") or "/tmp") / "pk" / "claimed_by"
         if pk.exists():
@@ -121,8 +135,12 @@ def coach() -> None:
         r = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True, timeout=20)
         edited = bool(r.stdout.strip())
         el = now - st["t0"]
-        cfg_path = pathlib.Path(__file__).resolve().parent / "coach_cfg.json"
-        cfg = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
+        cfg = coach_cfg()
+        dl = cfg.get("deadline_s")   # P-K: solvers must stop by then so the lead has time to select and submit
+        me = solver_id()
+        if dl is not None and me is not None and el >= float(dl):
+            print(f"[g4a] TIME IS UP for solvers ({el:.0f}s elapsed). Stop now: make sure your best fix is in place, "
+                  f"run `cd .w{me} && python3 .g4a/pk.py claim {me}`, then reply DONE. No other calls.")
         lim_s, lim_n = float(cfg.get("no_edit_s", 210)), int(cfg.get("no_edit_calls", 20))
         if (not edited and (st["n"] >= lim_n or el >= lim_s) and st.get("warned", 0) < 2
                 and st["n"] - st.get("warned_at", -99) >= 4):
