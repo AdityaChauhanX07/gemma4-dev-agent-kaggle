@@ -15,10 +15,18 @@ Several blocks may follow each other. SEARCH must match exactly one place; it is
 trailing whitespace, then ignoring a uniform indentation shift (the replacement is re-indented the same way).
 The file is written only if every block applies and (for .py files) the result still compiles.
 """
+import atexit
 import difflib
 import pathlib
 import re
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+try:
+    from _common import claim_banner   # time banner for P-K solvers (no-op elsewhere)
+    atexit.register(claim_banner)
+except Exception:  # noqa: BLE001
+    pass
 
 PREFIX = re.compile(r"^\s*\d+(?:  |\| ?|\t)")
 BLOCK = re.compile(r"^<{5,9} SEARCH[^\n]*\n(.*?)^={5,9}[ \t]*\n(.*?)^>{5,9} REPLACE[^\n]*$", re.S | re.M)
@@ -131,11 +139,26 @@ def check_py(path: pathlib.Path, text: str) -> str:
     return ""
 
 
+def guard(path: pathlib.Path) -> None:
+    """While parallel solvers run next to an engineer who edits /workspace itself (P-K anchor mode), solvers may only
+    edit inside their own copy .wN; refuse main-tree edits instead of silently overwriting that engineer's work."""
+    import os
+    flag = pathlib.Path(os.environ.get("TMPDIR") or "/tmp") / "pk" / "active"
+    if not flag.exists():
+        return
+    full = path.resolve() if path.is_absolute() else (pathlib.Path.cwd() / path).resolve()
+    if any(q.name.startswith(".w") and q.name[2:].isdigit() for q in (full, *full.parents)):
+        return
+    die(f"REFUSED: {path} is in the main tree, which another engineer is editing right now. Edit inside YOUR copy: "
+        f"`cd .wN && python3 .g4a/ed.py {path} <<'EOF' ...` (N = your number). Nothing was changed.")
+
+
 def main() -> None:
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"):
         die(__doc__)
     path = pathlib.Path(args[0])
+    guard(path)
     data = sys.stdin.read()
     if "--new" in args:
         if path.exists():

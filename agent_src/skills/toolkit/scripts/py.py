@@ -23,4 +23,10 @@ except subprocess.TimeoutExpired:
     print("TIMEOUT after 120s")
     code = 124
 print(f"[exit code {code}]")
+try:   # time banner for P-K solvers (no-op elsewhere)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from _common import claim_banner
+    claim_banner()
+except Exception:  # noqa: BLE001
+    pass
 sys.exit(code)

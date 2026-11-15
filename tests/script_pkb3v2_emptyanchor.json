@@ -1,0 +1,69 @@
+{
+ "setup": [
+  {
+   "tool": "run_skill_script",
+   "args": {
+    "skill_name": "toolkit",
+    "file_path": "scripts/install.py",
+    "args": [
+     "--pk=3",
+     "should_strip_auth"
+    ]
+   }
+  },
+  {
+   "text": "ready"
+  }
+ ],
+ "lead": [
+  {
+   "tool": "solvers",
+   "args": {
+    "request": "Solve the issue."
+   }
+  },
+  {
+   "tool": "run_command",
+   "args": {
+    "command": "python3 .g4a/pk.py apply auto"
+   }
+  },
+  {
+   "tool": "run_command",
+   "args": {
+    "command": "python3 .g4a/chk.py | head -30"
+   }
+  },
+  {
+   "tool": "submit_patch",
+   "args": {}
+  },
+  {
+   "text": "Submitted."
+  }
+ ],
+ "solver1": [
+  {
+   "text": "Could not fix."
+  }
+ ],
+ "solver2": [
+  {
+   "gold_in": ".w2"
+  },
+  {
+   "tool": "run_command",
+   "args": {
+    "command": "mkdir -p /tmp/pk && printf 'import sys\\nsys.exit(0)\\n' > /tmp/pk/repro_2.py"
+   }
+  },
+  {
+   "text": "Fixed in my copy."
+  }
+ ],
+ "solver3": [
+  {
+   "text": "No fix."
+  }
+ ]
+}
