@@ -288,7 +288,7 @@ def cmd_eval() -> None:
     import collections
     import time
     t_start = time.time()
-    budget = float(os.environ.get("G4A_PK_EVAL_S", "80"))   # stay well inside the tool-call timeout
+    budget = float(os.environ.get("G4A_PK_EVAL_S") or CFG.get("eval_s", 80))   # well inside the tool-call timeout
 
     def left() -> float:
         return budget - (time.time() - t_start)
