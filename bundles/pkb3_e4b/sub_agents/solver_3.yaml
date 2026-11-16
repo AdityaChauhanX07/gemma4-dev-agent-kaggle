@@ -1,0 +1,10 @@
+name: solver_3
+model: gemma-4-e4b-it-qat-w4a16-ct
+description: Independent solver attempt 3 in worktree .w3.
+instruction: !include ../prompts/solver_3.md
+tools:
+  - run_command
+  - read_file
+  - edit_file
+  - get_status
+generate_content_config: !include ../configs/solver_3_sampling.yaml

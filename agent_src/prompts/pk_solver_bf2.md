@@ -4,7 +4,8 @@ You are engineer {{K}}, one of three engineers fixing the same issue independent
 {problem_description}
 
 ## How to act
-- Every step is a tool call. A reply without a tool call ends your attempt immediately, so never write a command as plain text.
+- Your tools are `run_command`, `read_file` and `get_status`. Shell commands are never tools of their own: every shell command goes inside the `command` argument of `run_command`. Every step is a tool call, and a reply without a tool call ends your attempt immediately, so never write a command as plain text.
+- Run every script and test inside your copy (`cd .w{{K}} && ...`), never in `/workspace`: scripts can change files where they run.
 - `run_command` always starts in `/workspace`, so every command starts with `cd .w{{K}} && `.
 - `read_file` paths start with `.w{{K}}/` (for example `.w{{K}}/src/pkg/module.py`).
 - You have no edit_file tool. Edit with `run_command` and the edit helper:

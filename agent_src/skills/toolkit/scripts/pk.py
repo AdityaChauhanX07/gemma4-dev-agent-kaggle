@@ -135,10 +135,25 @@ def git_apply(p: pathlib.Path):
     return code, out
 
 
+def snapshot(n: int):
+    p = PK / f"snap_{int(n)}.diff"
+    return p.read_text() if p.exists() else None
+
+
 def apply_to_root(n: int) -> str:
     if ANCHOR and int(n) == 1:
+        snap = snapshot(1)
+        if snap is not None and source_only(cand_diff(ROOT)) != snap:   # restore exactly what the anchor made
+            reset_root()
+            PK.mkdir(exist_ok=True)
+            (PK / "cand_1.diff").write_text(snap)
+            if snap.strip():
+                git_apply(PK / "cand_1.diff")
+            return "kept the main tree's own fix (candidate 1, restored from its snapshot)"
         return "kept the main tree's own fix (candidate 1)"
-    diff = source_only(cand_diff(wt(n)))
+    diff = snapshot(n)
+    if diff is None:
+        diff = source_only(cand_diff(wt(n)))
     if not diff.strip():
         return f"candidate {n} has no source changes"
     PK.mkdir(exist_ok=True)
@@ -181,6 +196,9 @@ def cmd_setup(k: int) -> None:
 
 def cmd_claim(n: int) -> None:
     PK.mkdir(exist_ok=True)
+    if ANCHOR:   # the main tree belongs to the anchor engineer: never reset it from a copy while solvers run
+        print("nothing to claim: the lead compares every copy at the end. Reply with your one-line summary.")
+        return
     d = source_only(cand_diff(wt(n)))
     if not d.strip():
         print(f"candidate {n}: no source changes to claim")
@@ -203,7 +221,9 @@ def cmd_claim(n: int) -> None:
 
 
 def run_repro(script: pathlib.Path, path: pathlib.Path, timeout: float = 30) -> bool:
-    code, _ = sh([sys.executable, str(script)], cwd=path, env=env_for(path), timeout=timeout)
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="pkrun_") as scratch:
+        code, _ = sh([sys.executable, str(script)], cwd=scratch, env=env_for(path), timeout=timeout)
     return code == 0
 
 
@@ -273,10 +293,14 @@ def cmd_eval() -> None:
     def left() -> float:
         return budget - (time.time() - t_start)
     cands = {}
+    PK.mkdir(exist_ok=True)
+    for old in PK.glob("snap_*.diff"):
+        old.unlink()
     for n, p in worktrees():
         if n == 0:
             continue
         d = source_only(cand_diff(p))
+        (PK / f"snap_{n}.diff").write_text(d)   # what apply uses, whatever the checks below do to the trees
         if d.strip():
             cands[n] = d
     if not cands:
