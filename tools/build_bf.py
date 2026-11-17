@@ -68,7 +68,26 @@ REG_PROMPT = [
     ("- Once your targeted test passes:", "- Once your targeted test and the regression check pass:"),
 ]
 
+# A 25% bigger budget, nothing else changed: 8 -> 10 minutes and 28 -> 35 tool calls, with Budget-Fit's own
+# schedule scaled by the same factor. Evidence: at the scorer's decode speed, thinking agents lose solves to the
+# clock (FreshSWE-Py paper); on FreshSWE-hard (c5) Budget-Fit hit its call cap in 10 of 25 tasks and its time cap in 2.
+T10_PROMPT = [
+    ("## Budget: 28 tool calls, 8 minutes", "## Budget: 35 tool calls, 10 minutes"),
+    ("- You have at most 28 tool calls and 8 minutes for this task.",
+     "- You have at most 35 tool calls and 10 minutes for this task."),
+    ("- Use at most about 10 tool calls to find and read the code.",
+     "- Use at most about 12 tool calls to find and read the code."),
+    ("- By your 12th tool call you must have edited a source file.",
+     "- By your 15th tool call you must have edited a source file."),
+    ("Runs that are still only reading after 12 calls almost never succeed",
+     "Runs that are still only reading after 15 calls almost never succeed"),
+    ("Do not start new exploration after your 20th tool call.",
+     "Do not start new exploration after your 25th tool call."),
+]
+T10_EVAL = {"max_tool_calls": (28, 35), "max_time_minutes": (8, 10)}
+
 VARIANTS: dict[str, dict] = {
+    "bf_t10": dict(prompt=T10_PROMPT, eval=T10_EVAL),
     "bf_c36": dict(prompt=C36_PROMPT, eval=C36_EVAL),
     "bf_think": dict(insert_after=THINK_INSERT),
     "bf_reg": dict(prompt=REG_PROMPT, insert_after=REG_INSERT),
