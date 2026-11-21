@@ -1,0 +1,25 @@
+{
+  "id": "adityachauhanx/g4a-tpu-31b-ed1",
+  "title": "G4A Tpu 31B Ed1",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": true,
+  "enable_internet": true,
+  "machine_shape": "TpuV5E8",
+  "dataset_sources": [
+    "metric/gemma-4-developer-agent-wheelhouse",
+    "zbigniewkirchner/gemma-4-agent-local-eval-pythons",
+    "zbigniewkirchner/gemma-4-agent-local-eval-wheels",
+    "moshegolderson/freshswe-py"
+  ],
+  "competition_sources": [
+    "gemma-4-developer-agent"
+  ],
+  "kernel_sources": [],
+  "model_sources": [
+    "google/gemma-4/Transformers/gemma-4-31b-it-qat-q4_0-unquantized/2"
+  ]
+}

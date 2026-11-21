@@ -86,7 +86,35 @@ T10_PROMPT = [
 ]
 T10_EVAL = {"max_tool_calls": (28, 35), "max_time_minutes": (8, 10)}
 
+# Recovery from garbled edit calls. Evidence (c4, c5, x1, TPU q1 traces): 41 of 659 edit_file calls started an episode
+# of calls that ADK rejects with "mandatory input parameters are not present": the model ends new_string with a
+# backtick instead of the string delimiter, so the parser swallows old_string (write_file loses filepath the same
+# way, 4 of 244). The model then often resends the identical call (up to 56 times), burning turns and time; 3 runs
+# ended in such a loop without a fix. run_command (one string argument) never showed the slip in 1,686 calls, so
+# the rule moves that one edit to a run_command script. It only applies after the error, so other runs are unchanged.
+ED_INSERT = [(
+    "- For documentation code tasks (e.g. FastAPI), edit executable code under `docs_src/`.\n",
+    "- If `edit_file` or `write_file` answers that mandatory input parameters are not present, that call was garbled "
+    "on its way (a string argument was cut off early) and sending it again fails the same way. Do not resend it: make "
+    "that same edit with `run_command` instead, putting the exact current lines and the new lines between the triple "
+    "quotes (the path and lines below are placeholders):\n"
+    "```\n"
+    "python3 - <<'EOF'\n"
+    "import pathlib\n"
+    "p = pathlib.Path(\"src/pkg/module.py\")\n"
+    "s = p.read_text()\n"
+    "old = r'''exact current lines'''\n"
+    "new = r'''replacement lines'''\n"
+    "assert s.count(old) == 1, s.count(old)\n"
+    "p.write_text(s.replace(old, new))\n"
+    "print(\"edited\")\n"
+    "EOF\n"
+    "```\n"
+    "  For a new file, use `cat > path <<'EOF'` with the file text, then `EOF`.\n",
+)]
+
 VARIANTS: dict[str, dict] = {
+    "bf_ed": dict(insert_after=ED_INSERT),
     "bf_t10": dict(prompt=T10_PROMPT, eval=T10_EVAL),
     "bf_c36": dict(prompt=C36_PROMPT, eval=C36_EVAL),
     "bf_think": dict(insert_after=THINK_INSERT),
