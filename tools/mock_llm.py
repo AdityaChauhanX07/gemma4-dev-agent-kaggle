@@ -61,7 +61,8 @@ def role_of(messages: list) -> tuple[str, str]:
     m = re.search(r"You are (?:solver|engineer) (\d+)", sys_txt)
     if m:
         return "solver", m.group(1)
-    if "Two other engineers attempt the same issue" in sys_txt:   # P-K anchor (works in the main tree)
+    if ("Two other engineers attempt the same issue" in sys_txt
+            or "One other engineer works on the same issue" in sys_txt):   # P-K / BFx2 anchor (main tree)
         return "solver", "1"
     if "You are the lead engineer" in sys_txt:
         return "lead", ""

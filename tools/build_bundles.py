@@ -31,6 +31,9 @@ PKB_EVAL_E4B = dict(timeout_seconds=150, max_tool_calls=90, max_time_minutes=5, 
 # v4: three ACTIVE solvers need more shared calls (v3: 3/6 tasks hit 90 before the lead could select); a 4.5-min cap
 # keeps the worst case at ~10.7 h for 120 tasks (every task at the cap); expected ~9 to 10 h
 PKB4_EVAL_E4B = dict(timeout_seconds=150, max_tool_calls=150, max_time_minutes=4.5, max_turns=300)
+# BFx2 (31B): the Budget-Fit anchor in the main tree and one engineer in .w2 run in parallel (2 decode streams cost ~7%
+# per stream on 4xL4), then test-based selection. Same 8-min cap as Budget-Fit; both attempts stop at ~170 s left.
+BFX2_EVAL_31B = dict(timeout_seconds=240, max_tool_calls=70, max_time_minutes=8, max_turns=200)
 
 VARIANTS = {
     # name: model, prompt, sampling, eval budget
@@ -130,6 +133,22 @@ VARIANTS = {
                        eval=PKB4_EVAL_E4B, setup=True,
                        coach=dict(claim_stop=False, deadline_s=140, no_edit_s=80, no_edit_calls=8, anchor=True,
                                   anchor_bonus=1.0, eval_s=60)),
+    # Sub-agents behind agent_tool get no history compaction, and vLLM rejects prompt + max_output_tokens > 32,768.
+    # Budget-Fit's uncompacted context passes 24.5K (= 32,768 - 8,192) on ~1/4 of FreshSWE issue tasks (q1: p75 24K,
+    # max 38.7K), so attempts use max_output 4096 (prompt room ~28.6K), thinking 2048 without returned thoughts,
+    # lean outputs and <= 24 calls each.
+    "bfx2_31b": dict(kind="pk", k=2, model="31b", lead_prompt="bf2_lead.md", solver_prompt="bf2_engineer.md",
+                     solvers_desc="Runs 2 independent attempts in parallel: engineer 1 in the main tree, engineer 2 in "
+                                  "its own copy of the repository.",
+                     solver_specs=[dict(prompt="bf2_anchor.md", where="the main tree /workspace",
+                                        tools=["run_command", "read_file", "edit_file", "write_file", "get_status"]),
+                                   dict(prompt="bf2_engineer.md", tools=["run_command", "read_file", "get_status"])],
+                     lead=dict(temperature=0.0, top_p=1.0, max_output_tokens=1024, thinking_budget=0),
+                     solvers=[dict(temperature=0.2, top_p=0.95, max_output_tokens=4096, thinking_budget=2048),
+                              dict(temperature=0.6, top_p=0.95, max_output_tokens=4096, thinking_budget=2048)],
+                     eval=BFX2_EVAL_31B, setup=True,
+                     coach=dict(claim_stop=False, deadline_s=300, no_edit_s=150, no_edit_calls=9, anchor=True,
+                                anchor_bonus=1.0, eval_s=45)),
     "pks4_e4b_t1024_ed": dict(kind="pk", k=4, model="e4b", lead_prompt="pk_lead_s.md", solver_prompt="pk_solver_ed.md",
                               lead=dict(temperature=0.2, top_p=0.95, max_output_tokens=2048, thinking_budget=0),
                               solver=dict(temperature=0.7, top_p=0.95, max_output_tokens=6144, thinking_budget=1024),
