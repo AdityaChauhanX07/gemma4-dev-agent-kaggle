@@ -1,0 +1,58 @@
+{
+ "setup": [
+  {
+   "tool": "run_skill_script",
+   "args": {
+    "skill_name": "toolkit",
+    "file_path": "scripts/install.py",
+    "args": [
+     "--pk=2",
+     "should_strip_auth"
+    ]
+   }
+  },
+  {
+   "text": "ready"
+  }
+ ],
+ "lead": [
+  {
+   "tool": "solvers",
+   "args": {
+    "request": "Solve the issue."
+   }
+  },
+  {
+   "tool": "run_command",
+   "args": {
+    "command": "python3 .g4a/pk.py apply auto && python3 .g4a/chk.py | head -30"
+   }
+  },
+  {
+   "tool": "submit_patch",
+   "args": {}
+  },
+  {
+   "text": "Submitted."
+  }
+ ],
+ "solver1": [
+  {
+   "text": "No fix."
+  }
+ ],
+ "solver2": [
+  {
+   "tool": "run_command",
+   "args": {
+    "command": "f=$(git ls-files 'src/*.py' | head -1) && printf '<<<<<<< SEARCH\\nx\\n=======\\ny\\n>>>>>>> REPLACE\\n' | python3 .g4a/ed.py \"$f\" | head -2"
+   }
+  },
+  {
+   "gold_in": ".w2"
+  },
+  {
+   "text": "Fixed in my copy."
+  }
+ ]
+}

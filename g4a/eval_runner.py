@@ -680,10 +680,12 @@ def scale_coach(bundles: dict, scale: float) -> None:
     for name, folder in bundles.items():
         for f in pathlib.Path(folder).rglob("coach_cfg.json"):
             c = json.loads(f.read_text())
-            if "no_edit_s" in c:
-                c["no_edit_s"] = round(c["no_edit_s"] * scale)
+            keys = [k for k in ("no_edit_s", "deadline_s") if k in c]   # every wall-clock threshold of the coach
+            for k in keys:
+                c[k] = round(c[k] * scale)
+            if keys:
                 f.write_text(json.dumps(c))
-                log(f"{name}: coach no_edit_s scaled x{scale:.2f} -> {c['no_edit_s']}s")
+                log(f"{name}: coach " + ", ".join(f"{k}={c[k]}s" for k in keys) + f" (scaled x{scale:.2f})")
 
 
 async def run_all(cfg: dict, bundles: dict) -> None:
