@@ -1,0 +1,13 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Large or regenerable binaries (see README: Repository notes)
+*.safetensors
+*.pt
+*.whl
+runs/*/pycp313/
+runs/tokfiles/
+runs/*/image_*/

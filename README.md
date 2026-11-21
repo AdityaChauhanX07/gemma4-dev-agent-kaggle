@@ -29,3 +29,13 @@ python tools/make_sub_notebook.py bundles/A --slug g4a-sub-A --title "G4A Sub A"
 - Max 2 concurrent batch GPU sessions on Kaggle; L4x4 bills GPU quota at 2x.
 - Time-scale for concurrent evals: 31B ~1.35 at 4 tasks; E4B ~1.45 at 4 tasks; P-K evals run at concurrency 1.
 - Every candidate must pass the 12-hour gate: 120 x (mean task time + ~35 s setup) + 15 min startup, with margin.
+
+## Repository notes
+- Private until the competition ends (Dec 2, 2026): Kaggle's rules do not allow sharing competition code outside
+  Kaggle while it runs.
+- Not in the repo (too large, regenerable or third-party): the Python environment (`.venv`, Python 3.13; its package list
+  is in `requirements-venv.txt`, and the harness wheels adk-eval-core, google-adk and swegemma come from the
+  competition's `metric/gemma-4-developer-agent-wheelhouse` dataset), LoRA adapters and the SFT checkpoint under `runs/`, the bundled
+  CPython under `runs/g4a-eval-31b-r1/pycp313/`, tokenizer copies in `runs/tokfiles/` (from the Gemma 4 model pages),
+  training wheels (from PyPI), and the OOD-45, FreshSWE-Py and competition datasets (download from Kaggle).
+- Final picks (selected Nov 21): submission #1 Budget-Fit (0.18) and #6 bf_t10 (0.18), both 31B.
