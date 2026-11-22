@@ -46,6 +46,11 @@ def is_fallback(c: dict) -> bool:
     return ("pathlib" in cmd and "replace(old, new)" in cmd) or ("cat >" in cmd and "<<'EOF'" in cmd)
 
 
+def is_py_edit(c: dict) -> bool:
+    """The rule's python3 replace script (a source edit), as opposed to a cat heredoc (mostly repro scripts)."""
+    return c["fn"] == "run_command" and "replace(old, new)" in str(c["args"].get("command", ""))
+
+
 def edit_ok(c: dict) -> bool:
     if c["fn"] in ("edit_file", "write_file"):
         return '"status": "ok"' in c["obs"]
@@ -86,6 +91,8 @@ def main() -> None:
                              calls=r.get("tool_calls", 0), steps=len(cs), eps=eps,
                              fallbacks=sum(1 for c in cs if is_fallback(c)),
                              fallback_ok=sum(1 for c in cs if is_fallback(c) and edit_ok(c)),
+                             py_edits=sum(1 for c in cs if is_py_edit(c)),
+                             py_ok=sum(1 for c in cs if is_py_edit(c) and edit_ok(c)),
                              ends_in_loop=bool(cs) and cs[-1]["garbled"]))
         per[arm] = {x["tid"]: x for x in rows}
         n = len(rows)
@@ -97,8 +104,10 @@ def main() -> None:
               f"{sum(e['length'] for e in all_eps)}; identical resends {sum(e['identical'] for e in all_eps)}; "
               f"longest {max([e['length'] for e in all_eps] or [0])}; episodes recovered {sum(e['recovered'] for e in all_eps)}; "
               f"runs ending in a garbled loop {sum(x['ends_in_loop'] for x in rows)}")
-        print(f"   fallback scripts run {sum(x['fallbacks'] for x in rows)} (ok {sum(x['fallback_ok'] for x in rows)}); "
-              f"fallback used outside episodes in {sum(1 for x in rows if x['fallbacks'] and not x['eps'])} tasks")
+        print(f"   fallback-style scripts run {sum(x['fallbacks'] for x in rows)} (ok {sum(x['fallback_ok'] for x in rows)}); "
+              f"of these python edit scripts {sum(x['py_edits'] for x in rows)} (ok {sum(x['py_ok'] for x in rows)}), "
+              f"used in tasks without a garbled episode: {[x['tid'] for x in rows if x['py_edits'] and not x['eps']]}; "
+              f"the rest are cat heredocs (mostly repro scripts; a nonzero exit there is the bug reproducing)")
         for x in e_tasks:
             print(f"     {x['tid']:24s} res={int(x['res'])} " + "; ".join(
                 f"len={e['length']} same={e['identical']} -> {e['next_fn']}{' fb_ok' if e['fallback_ok'] else ''}"
