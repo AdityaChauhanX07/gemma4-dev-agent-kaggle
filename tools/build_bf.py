@@ -129,9 +129,23 @@ COMMIT_INSERT = [(
     "if you are unsure. A tree with no source change always fails; a best guess sometimes passes.\n",
 )]
 
+# No tidying with git. Evidence (336 31B runs): 5 ran git restore/checkout/stash/reset/clean after editing, mostly to
+# "clean up" the harness's conftest.py and pytest.ini that git status lists as new files; in packaging_1179 (TPU q1,
+# solved by 5 of 6 other runs) `git restore . && git clean -fd` at call 29 erased a submitted 2.7 KB fix and the final
+# submission was empty. Rare (about 0.2 task per 58) but free to prevent.
+GIT_INSERT = [(
+    "- **NEVER run full repository test suites** (e.g., bare `pytest` or `pytest .`) — always specify the exact test "
+    "file path.\n",
+    "- **NEVER tidy up with git**: do not run `git restore`, `git checkout`, `git stash`, `git reset` or `git clean`, "
+    "and do not delete files to clean up before submitting. The `conftest.py` and `pytest.ini` that `git status` lists "
+    "as new files belong to the harness: leave them. Leftover scratch scripts are harmless.\n",
+)]
+
 VARIANTS: dict[str, dict] = {
     "bf_ec": dict(insert_after=ED_INSERT + COMMIT_INSERT),
     "bf_t10ec": dict(prompt=T10_PROMPT, eval=T10_EVAL, insert_after=ED_INSERT + COMMIT_INSERT),
+    "bf_ecg": dict(insert_after=ED_INSERT + COMMIT_INSERT + GIT_INSERT),
+    "bf_t10ecg": dict(prompt=T10_PROMPT, eval=T10_EVAL, insert_after=ED_INSERT + COMMIT_INSERT + GIT_INSERT),
     "bf_ed": dict(insert_after=ED_INSERT),
     "bf_t10": dict(prompt=T10_PROMPT, eval=T10_EVAL),
     "bf_c36": dict(prompt=C36_PROMPT, eval=C36_EVAL),
