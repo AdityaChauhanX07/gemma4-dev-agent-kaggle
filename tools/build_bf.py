@@ -141,7 +141,22 @@ GIT_INSERT = [(
     "as new files belong to the harness: leave them. Leftover scratch scripts are harmless.\n",
 )]
 
+# Small reads, so the scorer's context compaction (token threshold 14,336) comes later. Evidence (110 hidden-like
+# runs: TPU q1/ed1, x1): the first compaction lands at call ~12 in every outcome group, but it precedes the first
+# source edit in 82% of no-source failures (1.86 compactions, 1.18 re-reads of already-read code per run, 12.9 reads
+# of which 4.6 whole-file) vs 23% of solved runs (0.74 compactions, 0.29 re-reads, 6.3 reads, 2.3 whole-file).
+# read_file without a range returns ~4.8K chars at the median, a ranged read ~2.2K. Association, not proven cause.
+READ_INSERT = [(
+    "- Read only the specific target files and lines using `read_file` or search tools. Do not wander across unrelated "
+    "files.\n",
+    "- Keep every tool result small: find the lines first (`git grep -n` or `grep -n`), then call `read_file` with "
+    "`start_line` and `end_line` covering at most about 80 lines; never read a whole file, and pipe long command "
+    "output through `| head -40` or `| tail -20`. When the conversation grows past about 14,000 tokens, earlier tool "
+    "results are replaced by a short summary and the exact code you read is lost, so make your edit before that.\n",
+)]
+
 VARIANTS: dict[str, dict] = {
+    "bf_ecgr": dict(insert_after=READ_INSERT + ED_INSERT + COMMIT_INSERT + GIT_INSERT),
     "bf_ec": dict(insert_after=ED_INSERT + COMMIT_INSERT),
     "bf_t10ec": dict(prompt=T10_PROMPT, eval=T10_EVAL, insert_after=ED_INSERT + COMMIT_INSERT),
     "bf_ecg": dict(insert_after=ED_INSERT + COMMIT_INSERT + GIT_INSERT),
