@@ -113,7 +113,25 @@ ED_INSERT = [(
     "  For a new file, use `cat > path <<'EOF'` with the file text, then `EOF`.\n",
 )]
 
+# Commit before the budget runs out. Evidence (x1, TPU q1/ed1 traces): on hidden-like FreshSWE issue tasks, 15 of
+# Budget-Fit's 55 failed runs (27%) changed no source file at all, nearly all because the 28 calls ran out while the
+# agent was still reading (typer_1788: harness warnings "Only 10 ... Only 2 tool call(s) remaining" on calls 18-28,
+# then an edit_file rejected at call 30; the fix other runs found was one line in a file it had read). The existing
+# "edit by your 12th call" rule is a count the model does not track; this rule keys on the warning text it sees.
+# Threshold 5, not the first warning (10 left): 20 of 101 solved runs made their first source edit after call 18
+# (calls 19 to 27), so firing at the first warning would push those runs into an early guess.
+# The anchor sentence is shared by Budget-Fit and bf_t10 (T10_PROMPT does not touch it).
+COMMIT_INSERT = [(
+    "so an edit made in time counts even if you never reach `submit_patch`.\n",
+    "- Near the end of the budget the harness adds a `budget_warning` (\"Only N tool call(s) remaining\") to tool "
+    "results. Once it says 5 or fewer remain and you have not yet changed a source file, stop reading at once: your "
+    "very next call must be `edit_file` (or `write_file`) applying your best-guess fix in the most likely place, even "
+    "if you are unsure. A tree with no source change always fails; a best guess sometimes passes.\n",
+)]
+
 VARIANTS: dict[str, dict] = {
+    "bf_ec": dict(insert_after=ED_INSERT + COMMIT_INSERT),
+    "bf_t10ec": dict(prompt=T10_PROMPT, eval=T10_EVAL, insert_after=ED_INSERT + COMMIT_INSERT),
     "bf_ed": dict(insert_after=ED_INSERT),
     "bf_t10": dict(prompt=T10_PROMPT, eval=T10_EVAL),
     "bf_c36": dict(prompt=C36_PROMPT, eval=C36_EVAL),
