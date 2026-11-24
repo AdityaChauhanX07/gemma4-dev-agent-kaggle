@@ -155,7 +155,24 @@ READ_INSERT = [(
     "results are replaced by a short summary and the exact code you read is lost, so make your edit before that.\n",
 )]
 
+# Narrow and preserve. Evidence (reference fixes from the FreshSWE tasks file vs 250 runs on the 30 hidden-like tasks):
+# 81 of 180 failures edit the right region with wrong or incomplete logic, and several tasks fail that way in 9 of 9
+# runs. Two promptable kinds: (a) the change is broader than the issue and breaks existing behavior next to it
+# (humanize_334: catches OverflowError for every input, the reference only for non-finite values so a too-large
+# finite value still raises; click_3211: replaces the old fallback, the reference keeps it when the exception message
+# is empty); (b) only part of a multi-part issue is fixed (w3lib_376: "accepts corrupt base64 silently but rejects
+# merely unpadded base64", only the first half fixed). bf_think pushed the other way ("edit all code paths").
+PRESERVE_INSERT = [(
+    "- Strictly adhere to specified error strings, exception types, HTTP status codes, and API signatures.\n",
+    "- Change only what the issue asks for. The hidden tests also check the existing behavior right next to your "
+    "change, so keep it for every input the issue does not mention: narrow a new `except`, condition or branch to "
+    "exactly the cases the issue describes, and keep the old code path (for example the old message or fallback) for "
+    "everything else. If the issue states several requirements (watch for \"but\", \"and\", \"also\", \"instead "
+    "of\"), satisfy each one.\n",
+)]
+
 VARIANTS: dict[str, dict] = {
+    "bf_pres": dict(insert_after=PRESERVE_INSERT),
     "bf_ecgr": dict(insert_after=READ_INSERT + ED_INSERT + COMMIT_INSERT + GIT_INSERT),
     "bf_ec": dict(insert_after=ED_INSERT + COMMIT_INSERT),
     "bf_t10ec": dict(prompt=T10_PROMPT, eval=T10_EVAL, insert_after=ED_INSERT + COMMIT_INSERT),
