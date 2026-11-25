@@ -189,9 +189,15 @@ ENVFIX_INSERT = [(
     "ENVFIX_FAILED), continue with the task and never run it again.\n",
 )]
 ENVFIX_EVAL = {"max_tool_calls": (28, 29)}
+# bf_t10 + envfix: same setup step, the budget sentence names bf_t10's 35 calls, cap 35 -> 36 (on Budget-Fit's file:
+# 28 -> 36), time 8 -> 10 minutes as in bf_t10.
+ENVFIX_INSERT_T10 = [(ENVFIX_INSERT[0][0], ENVFIX_INSERT[0][1].replace("your 28-call budget", "your 35-call budget"))]
+assert ENVFIX_INSERT_T10[0][1] != ENVFIX_INSERT[0][1]
+ENVFIX_T10_EVAL = {"max_tool_calls": (28, 36), "max_time_minutes": (8, 10)}
 
 VARIANTS: dict[str, dict] = {
     "bf_envfix": dict(insert_after=ENVFIX_INSERT, eval=ENVFIX_EVAL, skill="envfix"),
+    "bf_t10envfix": dict(prompt=T10_PROMPT, insert_after=ENVFIX_INSERT_T10, eval=ENVFIX_T10_EVAL, skill="envfix"),
     "bf_pres": dict(insert_after=PRESERVE_INSERT),
     "bf_ecgr": dict(insert_after=READ_INSERT + ED_INSERT + COMMIT_INSERT + GIT_INSERT),
     "bf_ec": dict(insert_after=ED_INSERT + COMMIT_INSERT),
