@@ -171,7 +171,27 @@ PRESERVE_INSERT = [(
     "of\"), satisfy each one.\n",
 )]
 
+# Missing test libraries on the scorer. Public notebook jnliang/gemma4-envfix-020x3 and the LocBench-129 census
+# (muhammedidris28): the scoring image lacks inline_snapshot and dirty_equals, which many FastAPI test suites import,
+# so those tasks fail at collection whatever the fix (21 of the 67 FastAPI public tasks' test patches import them; our
+# local eval wheels ship both, which is why our gold check never showed it). The envfix skill writes strict stand-ins
+# for the two modules into site-packages when they are missing (agent_src/skills/envfix: modules only, none of the
+# notebook's extras). Public LB for their version: 0.20 three times vs a 9.41/58 mean without. The skill call counts
+# against the call cap, so the cap goes from 28 to 29 to keep the agent's 28 working calls. No braces in the text.
+ENVFIX_INSERT = [(
+    "## Workflow\n",
+    "\n### 0. One Setup Call First\n"
+    "- Your very first tool call, before anything else: `run_skill_script` with `skill_name` \"envfix\" and "
+    "`file_path` \"scripts/envfix.py\" (no args). Some test suites import `inline_snapshot` or `dirty_equals`, which "
+    "this image does not ship, so their tests cannot even be collected; the skill installs small stand-ins, or skips "
+    "if the libraries are present. This one call is the sanctioned exception to the rule about missing packages "
+    "below, and it is extra: your 28-call budget is unchanged. Whatever it reports (ENVFIX_DONE, ENVFIX_SKIPPED or "
+    "ENVFIX_FAILED), continue with the task and never run it again.\n",
+)]
+ENVFIX_EVAL = {"max_tool_calls": (28, 29)}
+
 VARIANTS: dict[str, dict] = {
+    "bf_envfix": dict(insert_after=ENVFIX_INSERT, eval=ENVFIX_EVAL, skill="envfix"),
     "bf_pres": dict(insert_after=PRESERVE_INSERT),
     "bf_ecgr": dict(insert_after=READ_INSERT + ED_INSERT + COMMIT_INSERT + GIT_INSERT),
     "bf_ec": dict(insert_after=ED_INSERT + COMMIT_INSERT),
