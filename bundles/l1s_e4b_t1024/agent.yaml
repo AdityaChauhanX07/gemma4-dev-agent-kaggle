@@ -1,6 +1,0 @@
-agent_class: SequentialAgent
-name: g4a_root
-description: Workspace setup, then the engineer.
-sub_agents:
-  - config_path: sub_agents/setup.yaml
-  - config_path: sub_agents/main.yaml

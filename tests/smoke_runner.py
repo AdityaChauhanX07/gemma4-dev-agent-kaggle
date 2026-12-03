@@ -1,7 +1,8 @@
 """CPU smoke test: run g4a/eval_runner.py end to end against the mock model (no GPU, no vLLM).
 
-python tests/smoke_runner.py --policy gold --ids httpx_3672,requests_7433 --bundle bundles/calib_budgetfit
-Requires the local /kaggle/input mirror (see tools/stage_local_data.sh).
+python tests/smoke_runner.py --policy gold --ids httpx_3672,requests_7433 --bundle submissions/01_budgetfit
+Requires the competition data at /kaggle/input/competitions/gemma-4-developer-agent (a Kaggle notebook, or a local copy
+at the same path).
 """
 
 import argparse

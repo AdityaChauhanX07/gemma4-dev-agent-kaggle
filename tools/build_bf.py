@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build Budget-Fit-derived 31B variants: bundles/calib_budgetfit copied unchanged, then exact, asserted edits.
+"""Build Budget-Fit-derived 31B variants: submissions/01_budgetfit copied unchanged, then exact, asserted edits.
 
 python3 tools/build_bf.py [variant ...]      (default: all)
 
 Every edit is a literal replace that must match exactly once, so each variant's difference from the public
-Budget-Fit bundle is explicit (see `diff -r bundles/calib_budgetfit bundles/<variant>`).
+Budget-Fit bundle is explicit (see `diff -r submissions/01_budgetfit bundles/<variant>`).
 Budget-Fit: public bundle by bliverrigpdoge (Apache 2.0), LB 0.22 by its author, 0.18 in our submission #1.
 """
 
@@ -18,7 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_bundles import validate  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BASE = ROOT / "bundles" / "calib_budgetfit"
+BASE = ROOT / "submissions" / "01_budgetfit"
 OUT = ROOT / "bundles"
 SKILLS = ROOT / "agent_src" / "skills"
 

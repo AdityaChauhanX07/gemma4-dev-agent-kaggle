@@ -1,8 +1,0 @@
-agent_class: ParallelAgent
-name: solvers
-description: Runs 4 independent solver attempts in parallel, each in its own private copy of the repository. Call it once with request='Solve the issue.'; it returns when all solvers finish.
-sub_agents:
-  - config_path: solver_1.yaml
-  - config_path: solver_2.yaml
-  - config_path: solver_3.yaml
-  - config_path: solver_4.yaml

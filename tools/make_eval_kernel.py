@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/make_eval_kernel.py --slug g4a-eval-a --model 31b \
-      --bundle calib=bundles/calib_budgetfit --bundle l1=bundles/l1 \
+      --bundle calib=submissions/01_budgetfit --bundle l1=bundles/l1 \
       --n-tasks 24 --seed 7 --concurrency 4 --time-scale 1.3 [--ids a,b,c] [--extra-dataset owner/slug]
 Then: kaggle kernels push -p kaggle/<slug>
 """

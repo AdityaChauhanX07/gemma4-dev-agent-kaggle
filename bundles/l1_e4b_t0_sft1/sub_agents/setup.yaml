@@ -1,9 +1,0 @@
-name: setup
-adapter: e4b_sft1
-model: gemma-4-e4b-it-qat-w4a16-ct
-instruction: !include ../prompts/setup.md
-disallow_transfer_to_parent: true
-disallow_transfer_to_peers: true
-skills:
-  - skills/toolkit
-generate_content_config: !include ../configs/setup_sampling.yaml
