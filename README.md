@@ -127,3 +127,8 @@ I also resubmitted bundle 1 four more times to measure run-to-run noise: 0.17, 0
 - The test-library stand-ins in the `envfix` skill come from the LocBench-129 work by muhammedidris28 (Apache 2.0).
   The idea of shipping them as a skill came from the public notebook jnliang/gemma4-envfix-020x3.
 - Held-out task sets: FreshSWE-Py (moshegolderson/freshswe-py) and OOD-45 (rodrigospalma/ood45-bugfix-split).
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 Aditya Chauhan. Third-party work included here keeps its
+own license and attribution (see Credits).
