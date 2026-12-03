@@ -1,4 +1,4 @@
-# gemma4-swe-agent
+# gemma4-dev-agent-kaggle
 
 My entry for Kaggle's [Google - The Gemma 4 Developer Agent Competition](https://www.kaggle.com/competitions/gemma-4-developer-agent)
 (November to December 2026).
