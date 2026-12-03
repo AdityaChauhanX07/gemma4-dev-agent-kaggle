@@ -87,14 +87,16 @@ The changes aimed at specific failure types:
 
 | Bundle | Idea | Result |
 |---|---|---|
-| bfx2 | Two sequential attempts, second only if the first changed no source | 7/25 vs Budget-Fit 8/25 |
+| bfx2 | Two attempts in parallel (one in a git worktree); keep the patch that passes both attempts' repro scripts | 7/25 vs Budget-Fit 8/25 |
 | bf_ed | Recover from malformed edits | 10/30 vs 10/30 |
 | bf_ec, bf_t10ec | Commit to a best-guess edit when 5 or fewer calls remain | No gain; on TPU it caused repeated submit loops. 0.18 public as submission 7 |
 | bf_ecgr | Small, ranged file reads to delay context compaction | Fewer compactions (1.32 to 0.96 per run), 6/25 vs 8/25 |
 | bf_pres | Narrow and preserve existing behavior | 5/14, same as the historical average; identical patches on the target tasks |
 
-A parallel version of the two-attempt idea was dropped after reading the harness: ADK compaction summarizes events
-across parallel branches, so the attempts would corrupt each other's context.
+A follow-up that would add a second attempt only when the first changed no source (worth one or two tasks in a
+simulation over earlier runs) was dropped after reading the harness. ADK compaction summarizes events across all
+parallel branches, so parallel attempts corrupt each other's context. Attempts run as AgentTool sub-agents get no
+compaction at all, and a sequential version can't work because the first attempt's submit ends the run.
 
 ## 6. Missing test libraries (Nov 24 to 26)
 
