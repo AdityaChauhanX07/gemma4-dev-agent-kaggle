@@ -9,7 +9,7 @@ an ADK agent definition in YAML, prompts, optional skills, and sampling and budg
 on 116 hidden tasks within a 12-hour limit, and a task counts as solved when its hidden tests pass.
 
 **Result:** 0.18 on the public leaderboard (11 of 58 tasks), 0.15 on the private leaderboard (9 of 58), final rank
-2,371 of 7,238.
+2,323 of 7,142.
 
 This repository has the agents I built, the evaluation setup I used to compare them, all eight bundles I submitted,
 and the per-task results of the evaluation runs. A summary of every experiment and what came out of it is in

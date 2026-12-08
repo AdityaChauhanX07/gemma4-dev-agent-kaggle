@@ -117,7 +117,7 @@ I resubmitted the Budget-Fit bundle four times to see the spread. Across nine ru
 
 Public and private scores of the same run were unrelated. The two runs that scored 11 privately had 10 and 9 publicly,
 and the three runs at 11 publicly scored 7, 9 and 7 privately. My final picks were submissions 1 and 6, both 0.18
-public. They scored 0.12 and 0.15 privately, so the final score was 0.15 (rank 2,371 of 7,238). A pick that drew 0.18
-would have placed between 44th and 305th.
+public. They scored 0.12 and 0.15 privately, so the final score was 0.15 (rank 2,323 of 7,142). A pick that drew 0.18
+would have placed between 42nd and 294th.
 
-The private board ended with one team at 0.34, three at 0.22, 39 at 0.20 and 262 at 0.18.
+The private board ended with one team at 0.34, three at 0.22, 37 at 0.20 and 253 at 0.18.
