@@ -13,7 +13,8 @@ on 116 hidden tasks within a 12-hour limit, and a task counts as solved when its
 
 This repository has the agents I built, the evaluation setup I used to compare them, all eight bundles I submitted,
 and the per-task results of the evaluation runs. A summary of every experiment and what came out of it is in
-[docs/experiments.md](docs/experiments.md).
+[docs/experiments.md](docs/experiments.md), and the full story is in the Kaggle writeup:
+[12 submissions and a lot of noise: what I learned tuning a Gemma 4 coding agent](https://www.kaggle.com/competitions/gemma-4-developer-agent/writeups/12-submissions-and-a-lot-of-noise).
 
 ## Repository layout
 
@@ -127,6 +128,23 @@ I also resubmitted bundle 1 four more times to measure run-to-run noise: 0.17, 0
 - The test-library stand-ins in the `envfix` skill come from the LocBench-129 work by muhammedidris28 (Apache 2.0).
   The idea of shipping them as a skill came from the public notebook jnliang/gemma4-envfix-020x3.
 - Held-out task sets: FreshSWE-Py (moshegolderson/freshswe-py) and OOD-45 (rodrigospalma/ood45-bugfix-split).
+
+## Citation
+
+If this work is useful to you, please cite the writeup
+([doi:10.34740/KAGGLE/W/131216](https://doi.org/10.34740/kaggle/w/131216)):
+
+```bibtex
+@article{aditya_chauhan_2026,
+  title={12 submissions and a lot of noise: what I learned tuning a Gemma 4 coding agent},
+  url={https://www.kaggle.com/w/131216},
+  DOI={10.34740/KAGGLE/W/131216},
+  journal={Kaggle},
+  publisher={Kaggle},
+  author={Aditya Chauhan},
+  year={2026}
+}
+```
 
 ## License
 
